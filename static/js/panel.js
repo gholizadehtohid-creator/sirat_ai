@@ -2540,10 +2540,12 @@ async function loadFundamentals(force = false) {
   const btn = $("runFundBtn");
   if (btn) { btn.disabled = true; btn.textContent = "در حال تحلیل…"; }
   setTask("fundamentals", "running", "خواندن صورت‌های مالی ذخیره‌شده");
+  paneLoad("statements", "start");
 
   try {
     const rep = await getJSON(`/api/fundamentals?top=40${force ? "&refresh=1" : ""}`);
     renderFundamentals(rep);
+    paneLoad("statements", "done");
 
     // The route table lives on the Codal endpoint, not this one -- it is
     // about the connection rather than the data.
@@ -2562,6 +2564,7 @@ async function loadFundamentals(force = false) {
     banner("fundStatus", "fundStatusText", "is-error",
       `<strong>تحلیل بنیادی شکست خورد.</strong> ${esc(err.message)}`);
     setTask("fundamentals", "failed", err.message);
+    paneLoad("statements", "failed", err.message);
     console.error(err);
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = "▶ تحلیل"; }
@@ -3776,6 +3779,9 @@ function refreshAfter(steps) {
   if (loadedTabs.has("stocks") && ["universe", "snapshot", "history"].some(has)) {
     loadScreen().then(() => loadPortfolio());
   }
+  // New prices or filings: the fundamental section's buttons say so now,
+  // not at their next minute.
+  if (freshness) loadFreshness();
 }
 
 function noticeDelivered(p) {
@@ -4743,11 +4749,14 @@ function renderOutlook(rep) {
 async function loadOutlook(force = false) {
   const btn = $("runOutlookBtn");
   if (btn) btn.disabled = true;
+  paneLoad("ranking", "start");
   try {
     renderOutlook(await getJSON(`/api/outlook${force ? "?refresh=1" : ""}`));
+    paneLoad("ranking", "done");
   } catch (err) {
     banner("outlookStatus", "outlookStatusText", "is-error",
       `<strong>محاسبه نشد.</strong> ${esc(err.message)}`);
+    paneLoad("ranking", "failed", err.message);
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -4843,12 +4852,15 @@ function renderFunds(rep) {
 async function loadFunds(force = false) {
   const btn = $("runFundsBtn");
   if (btn) btn.disabled = true;
+  paneLoad("funds", "start");
   try {
     renderFunds(await getJSON(`/api/funds${force ? "?refresh=1" : ""}`));
+    paneLoad("funds", "done");
   } catch (err) {
     $("fundsTable").innerHTML = "";
     banner("fundsStatus", "fundsStatusText", "is-error",
       `<strong>بارگذاری نشد.</strong> ${esc(err.message)}`);
+    paneLoad("funds", "failed", err.message);
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -4910,10 +4922,13 @@ function renderFundDetail(f) {
 async function lookupOutlook() {
   const sym = ($("outlookSymbol").value || "").trim();
   if (!sym) return;
+  paneLoad("lookup", "start");
   try {
     renderOutlookDetail(await getJSON(`/api/outlook?symbol=${encodeURIComponent(sym)}`));
+    paneLoad("lookup", "done");
   } catch (err) {
     $("outlookDetail").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+    paneLoad("lookup", "done");
   }
 }
 
@@ -6745,7 +6760,7 @@ const LAUNCH = {
   evidenceIndices:    { icon: "chart", title: "شاخص‌ها", note: "تکنیکال شاخص کل و هم‌وزن", task: "indices" },
   evidenceSectors:    { icon: "factory", title: "صنایع", note: "بنیادی و تکنیکال هر صنعت", task: "sectors" },
   evidenceFlow:       { icon: "money", title: "جریان پول", note: "حقیقی و حقوقی هر نماد", task: "flow" },
-  evidenceCodal:      { icon: "doc", title: "بنیادی کدال", note: "صورت‌های مالی شرکت‌ها", task: "fundamentals" },
+  evidenceCodal:      { icon: "doc", title: "بنیادی کدال", note: "صورت‌های مالی، چشم‌انداز و صندوق‌ها", task: "fundamentals" },
   evidenceScreen:     { icon: "grid", title: "پایش کل بازار", note: "همه‌ی نمادها و دلیل ماندن یا رفتن", task: "screen" },
   evidenceTechnical:  { icon: "candle", title: "تکنیکال یک نماد", note: "نماد را بنویسید و تحلیل کنید" },
   evidenceSmartMoney: { icon: "radar", title: "پویشگر ورود پول", note: "خرید درشت حقیقی در کف قیمت" },
@@ -6851,6 +6866,329 @@ function launcherStatus() {
   });
 }
 
+/* ---------- the fundamental section as panes (2026-12-06) ----------
+   The owner: the section was four cards in one long scroll. It now opens
+   on a row of buttons, one card showing at a time, and each button says
+   whether its data is current (/api/freshness, panel_freshness.py). When a
+   part's data moves after it was last looked at, its button turns «تازه»:
+   a badge, a ring, and a star in place of the dot; looking at it -- or
+   pressing it again while it is open -- loads the new data and clears it.
+   The cards stay where they were in the page, so gotoCard and the deep
+   links still find them; revealPane shows the one a link points into. */
+
+LAUNCH_ICONS.rank = "M4 6h9M4 12h6M4 18h3M18 4v16M14.5 16.5 18 20l3.5-3.5";
+LAUNCH_ICONS.pie = "M12 3a9 9 0 1 0 9 9h-9zM15 3.4A9 9 0 0 1 20.6 9H15z";
+
+const SUBNAV = {
+  evidenceCodal: [
+    { key: "statements", pane: "fundCard", icon: "doc", part: "statements",
+      title: "صورت‌های مالی و امتیاز" },
+    { key: "lookup", pane: "outlookLookupCard", icon: "radar", part: "outlook",
+      title: "بررسی یک نماد" },
+    { key: "ranking", pane: "outlookCard", icon: "rank", part: "outlook",
+      title: "رتبه‌بندی چشم‌انداز" },
+    { key: "funds", pane: "fundsCard", icon: "pie", part: "funds",
+      title: "صندوق‌ها و هلدینگ‌ها" },
+  ],
+};
+
+// What brings each pane's data in again. The lookup only re-asks for a
+// symbol already on screen; with none, there is nothing to be behind.
+const PANE_LOAD = {
+  statements: () => loadFundamentals(),
+  lookup: () => {
+    if (($("outlookSymbol")?.value || "").trim() && $("outlookDetail")?.textContent.trim()) {
+      lookupOutlook();
+    } else {
+      paneLoadedAt.lookup = freshness?.parts?.outlook?.version || PENDING;
+    }
+  },
+  ranking: () => loadOutlook(),
+  funds: () => loadFunds(),
+};
+
+const paneBusy = {};       // key -> true while its loader runs
+const paneFailed = {};     // key -> the error of its last load, if it failed
+// key -> the data version its content on screen was loaded at; PENDING
+// until the next freshness answer names it. «تازه» means the part moved
+// since the pane was last LOOKED AT, and a pane in view whose content is
+// current counts as looked at.
+const paneLoadedAt = {};
+const PENDING = "\u0000pending";
+let freshness = null;      // the last /api/freshness answer
+let freshnessTimer = null;
+
+function seenVersions() {
+  try { return JSON.parse(localStorage.getItem("sirat-seen") || "{}") || {}; }
+  catch (e) { return {}; }
+}
+
+function markSeen(key, version) {
+  const seen = seenVersions();
+  seen[key] = version;
+  try { localStorage.setItem("sirat-seen", JSON.stringify(seen)); } catch (e) { /* private mode */ }
+}
+
+function buildSubnav(groupId) {
+  const group = $(groupId), spec = SUBNAV[groupId];
+  if (!group || !spec || group.querySelector(":scope > .subnav")) return;
+  const items = spec.filter(s => $(s.pane));
+  if (items.length < 2) return;
+
+  const nav = document.createElement("div");
+  nav.className = "subnav";
+  nav.setAttribute("role", "tablist");
+  nav.setAttribute("aria-label", "بخش‌های " + (LAUNCH[groupId]?.title || ""));
+  nav.dataset.group = groupId;
+  nav.innerHTML = items.map(s =>
+    `<button type="button" role="tab" class="sub-btn fr-unknown" id="sub-${esc(s.key)}" ` +
+    `data-key="${esc(s.key)}" data-pane="${esc(s.pane)}" aria-controls="${esc(s.pane)}" aria-selected="false">` +
+    `<span class="sb-icon" aria-hidden="true">${launchIcon(s.icon)}</span>` +
+    `<span class="sb-text"><span class="sb-title">${esc(s.title)}</span>` +
+    `<span class="sb-status"><span class="sb-dot" aria-hidden="true"></span>` +
+    `<span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span></span>` +
+    `<span class="sb-new">تازه</span></button>`).join("");
+  group.querySelector(":scope > summary").after(nav);
+
+  items.forEach(s => {
+    const card = $(s.pane);
+    card.classList.add("subpane");
+    card.dataset.paneKey = s.key;
+    card.setAttribute("role", "tabpanel");
+    card.setAttribute("aria-labelledby", `sub-${s.key}`);
+  });
+
+  nav.addEventListener("click", (ev) => {
+    const btn = ev.target.closest(".sub-btn");
+    if (!btn) return;
+    selectPane(groupId, btn.dataset.key, { user: true });
+  });
+  // Arrow keys move along the row, as in any tab list (RTL: right is back).
+  nav.addEventListener("keydown", (ev) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(ev.key)) return;
+    const btns = [...nav.querySelectorAll(".sub-btn")];
+    const at = btns.indexOf(document.activeElement);
+    if (at < 0) return;
+    const rtl = getComputedStyle(nav).direction === "rtl";
+    const step = (ev.key === "ArrowLeft") === rtl ? 1 : -1;
+    const next = ev.key === "Home" ? 0 : ev.key === "End" ? btns.length - 1
+      : (at + step + btns.length) % btns.length;
+    btns[next].focus();
+    selectPane(groupId, btns[next].dataset.key, { user: true });
+    ev.preventDefault();
+  });
+
+  let first = items[0].key;
+  try {
+    const last = localStorage.getItem(`sirat-pane-${groupId}`);
+    if (last && items.some(s => s.key === last)) first = last;
+  } catch (e) { /* private mode */ }
+  selectPane(groupId, first);
+
+  group.addEventListener("toggle", () => {
+    if (group.open) { loadFreshness(); startFreshness(); }
+  });
+  placeSubnav();
+  if (group.open) { loadFreshness(); startFreshness(); }
+}
+
+function paneSpec(key) {
+  for (const list of Object.values(SUBNAV)) {
+    const s = list.find(x => x.key === key);
+    if (s) return s;
+  }
+  return null;
+}
+
+function selectPane(groupId, key, { user = false } = {}) {
+  const nav = $(groupId)?.querySelector(":scope > .subnav");
+  if (!nav) return;
+  const btn = nav.querySelector(`.sub-btn[data-key="${key}"]`);
+  if (!btn) return;
+  const already = btn.getAttribute("aria-selected") === "true";
+  nav.querySelectorAll(".sub-btn").forEach(b => {
+    const on = b === btn;
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.tabIndex = on ? 0 : -1;
+    b.classList.toggle("is-on", on);
+    $(b.dataset.pane)?.classList.toggle("pane-hidden", !on);
+  });
+  try { localStorage.setItem(`sirat-pane-${groupId}`, key); } catch (e) { /* private mode */ }
+
+  // New data waiting behind this button. Content older than it is loaded
+  // again (and seen once it lands); content already current is seen now.
+  // Pressing the open pane's button again does the same.
+  if (btn.classList.contains("is-new") && (user || !already)) {
+    const version = freshness?.parts?.[paneSpec(key)?.part]?.version;
+    if (version && paneLoadedAt[key] !== version) PANE_LOAD[key]?.();
+    else if (version) markSeen(key, version);
+  }
+  if (freshness) renderFreshness();
+  // A pane opened low on the page: bring its top up under the buttons.
+  if (user) {
+    requestAnimationFrame(() => {
+      const top = nav.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight * 0.6) {
+        nav.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  }
+}
+
+// A link (gotoCard) into a pane that is not showing: show it first.
+function revealPane(node) {
+  const pane = node?.closest?.(".subpane");
+  const group = pane?.closest("details.evidence-group");
+  if (pane && group && pane.classList.contains("pane-hidden")) {
+    selectPane(group.id, pane.dataset.paneKey);
+  }
+}
+
+// The row sits under the sticky tab bar while its section scrolls.
+function placeSubnav() {
+  const tabs = document.querySelector(".tabs");
+  if (!tabs) return;
+  const top = (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight + 8;
+  document.documentElement.style.setProperty("--subnav-top", `${Math.round(top)}px`);
+}
+
+async function loadFreshness() {
+  try {
+    freshness = await getJSON("/api/freshness");
+  } catch (err) {
+    console.warn("freshness unavailable", err);
+    return;
+  }
+  renderFreshness();
+}
+
+function startFreshness() {
+  if (freshnessTimer) return;
+  // A minute: the server answers from a half-minute cache and local reads.
+  freshnessTimer = setInterval(() => {
+    const open = Object.keys(SUBNAV).some(id => $(id)?.open);
+    if (!open || document.visibilityState !== "visible") return;
+    loadFreshness();
+  }, 60 * 1000);
+}
+
+// Tehran's clock for a stamp, or its Jalali day when it is not today's.
+function whenShort(iso, today) {
+  if (!iso) return "";
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = d.toLocaleDateString("en-US-u-ca-persian", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" });
+  const [m, dd, y] = day.replace(/[^\d/]/g, "").split("/");
+  if (`${y}/${m}/${dd}` === today) {
+    return "ساعت " + d.toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran",
+                                                    hour: "2-digit", minute: "2-digit" });
+  }
+  return faDay(iso, true);
+}
+
+// The words beside the dot: what the state is, and what it rests on.
+function freshnessWords(spec, part, today) {
+  if (!part) return { state: "unknown", word: "نامعلوم", detail: "" };
+  const st = part.state === "fresh" ? "fresh" : part.state === "behind" ? "behind" : "unknown";
+  const word = { fresh: "به‌روز", behind: "عقب", unknown: "نامعلوم" }[st];
+  let detail = "";
+  if (spec.part === "statements") {
+    const t = part.through || "";
+    const mark = t ? (t.slice(0, 10) === today ? `ساعت ${t.slice(11, 16)}` : t.slice(0, 10)) : "";
+    detail = part.why === "stalled" ? `کدال ${part.failed_polls} بار پیاپی جواب نداد`
+      : part.why === "not-polled" ? `پایش کدال ${num(part.polled_hours, 0)} ساعت است اجرا نشده`
+      : part.why === "no-watch" ? "پایش کدال هنوز اجرا نشده"
+      : mark ? `کدال تا ${mark}` : "";
+  } else if (spec.part === "outlook") {
+    detail = part.why === "statements" ? "منتظر صورت‌های مالی تازه‌ی کدال"
+      : part.why === "prices" ? "قیمت آخرین جلسه هنوز نیامده"
+      : part.snapshot_at ? `قیمت ${whenShort(part.snapshot_at, today)}` : "";
+  } else if (spec.part === "funds") {
+    detail = part.date_jalali ? `گزارش ${part.date_jalali === today ? "امروز" : part.date_jalali}` : "";
+  }
+  return { state: st, word, detail };
+}
+
+function renderFreshness() {
+  const today = freshness?.today_jalali || "";
+  const seen = seenVersions();
+  let seenChanged = false;
+  document.querySelectorAll(".subnav .sub-btn").forEach(btn => {
+    const key = btn.dataset.key, spec = paneSpec(key);
+    if (!spec) return;
+    const part = freshness?.parts?.[spec.part];
+    const w = freshnessWords(spec, part, today);
+    let state = w.state, word = w.word, detail = w.detail;
+    if (paneBusy[key]) { state = "busy"; word = "در حال به‌روزرسانی…"; detail = ""; }
+    else if (paneFailed[key]) { state = "failed"; word = "خطا"; detail = paneFailed[key]; }
+
+    ["fr-fresh", "fr-behind", "fr-unknown", "fr-busy", "fr-failed"].forEach(c => btn.classList.remove(c));
+    btn.classList.add(`fr-${state}`);
+    btn.querySelector(".sb-state").textContent = word;
+    btn.querySelector(".sb-detail").textContent = detail ? ` · ${detail}` : "";
+
+    // «تازه»: the part moved since this pane was last looked at. A first
+    // visit has seen nothing, so it starts from what is there now; a pane
+    // in view whose content is current is being looked at.
+    const version = part?.version;
+    if (version) {
+      if (paneLoadedAt[key] === PENDING) paneLoadedAt[key] = version;
+      // An empty lookup shows nothing that could be out of date.
+      if (key === "lookup" && !$("outlookDetail")?.textContent.trim()) paneLoadedAt[key] = version;
+      if (!(key in seen)) { seen[key] = version; seenChanged = true; }
+      if (seen[key] !== version && paneInView(btn) && paneLoadedAt[key] === version) {
+        seen[key] = version;
+        seenChanged = true;
+      }
+      const isNew = seen[key] !== version;
+      if (isNew && !btn.classList.contains("is-new")) {
+        btn.classList.add("is-new");
+        btn.classList.remove("just-new");
+        void btn.offsetWidth;
+        btn.classList.add("just-new");
+      } else if (!isNew) {
+        btn.classList.remove("is-new", "just-new");
+      }
+    }
+    const label = `${spec.title}: ${word}${detail ? "، " + detail : ""}` +
+      (btn.classList.contains("is-new") ? " — داده‌ی تازه آمده؛ برای نمایش بزنید" : "");
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  });
+  if (seenChanged) {
+    try { localStorage.setItem("sirat-seen", JSON.stringify(seen)); } catch (e) { /* private mode */ }
+  }
+}
+
+function paneInView(btn) {
+  const group = btn.closest(".subnav")?.parentElement;
+  return !!(group?.open && btn.classList.contains("is-on")
+    && group.closest(".tab-panel")?.classList.contains("is-active")
+    && document.visibilityState === "visible");
+}
+
+// Each pane's loader reports in, so its button can say so.
+function paneLoad(key, phase, error) {
+  if (phase === "start") {
+    paneBusy[key] = true;
+    delete paneFailed[key];
+  } else {
+    delete paneBusy[key];
+    if (phase === "failed") paneFailed[key] = String(error || "").slice(0, 80);
+    // Named by the next freshness answer: the version it was loaded at.
+    else paneLoadedAt[key] = PENDING;
+  }
+  if (!document.querySelector(".subnav")) return;
+  renderFreshness();
+  if (phase === "done") loadFreshness();
+}
+
+// Looking at a pane again (the tab, the window) can be what clears it.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && freshness) renderFreshness();
+});
+
 let resizeTimer;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
@@ -6930,6 +7268,8 @@ try {
 // After the stored profile is restored: the tiles read the select's value.
 SEGMENTED.forEach(id => segmentize($(id)));
 buildLauncher();
+Object.keys(SUBNAV).forEach(buildSubnav);
+window.addEventListener("resize", placeSubnav);
 
 // The data panel shows one line when all is well; a click opens the detail.
 on("loadPanel", "click", (ev) => {
@@ -6959,6 +7299,8 @@ function gotoCard(target) {
   for (let fold = node.closest("details"); fold; fold = fold.parentElement?.closest("details")) {
     fold.open = true;
   }
+  // And a card behind a section's buttons (SUBNAV) is shown.
+  revealPane(node);
   const card = node.closest(".card") || node;
   // After the tab is laid out, or the scroll lands on a hidden element.
   requestAnimationFrame(() => {

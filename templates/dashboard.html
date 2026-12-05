@@ -1444,7 +1444,9 @@
   <details class="evidence-group" id="evidenceCodal">
   <summary>تحلیل بنیادی کدال — صورت‌های مالی</summary>
 
-  <div class="card">
+  <!-- The section opens as one pane at a time behind a row of buttons, each
+       saying how fresh its data is (panel.js buildSubnav, 2026-12-06). -->
+  <div class="card" id="fundCard">
     <div class="card-head">
       <h2>صورت‌های مالی و امتیاز بنیادی</h2>
       <div class="top-actions">
@@ -1561,14 +1563,13 @@
        the current fiscal year completed from last year's remaining months,
        TTM, cash conversion, funding and working capital. Analysis, not a
        tested signal -- the hint says so. -->
-  <div class="card">
+  <div class="card" id="outlookLookupCard">
     <div class="card-head">
-      <h2>چشم‌انداز بنیادی — برآورد سال مالی جاری</h2>
+      <h2>بررسی یک نماد — برآورد سال مالی جاری</h2>
       <div class="top-actions">
         <input id="outlookSymbol" type="text" placeholder="نماد، مثلاً فولاد" style="width:140px">
-        <button id="outlookLookupBtn">بررسی نماد</button>
+        <button id="outlookLookupBtn" class="primary">بررسی نماد</button>
         <button id="outlookPdfBtn" title="گزارش ۳ تا ۴ صفحه‌ای همین نماد، در برگه‌ی تازه">گزارش PDF</button>
-        <button id="runOutlookBtn" class="primary">▶ رتبه‌بندی</button>
       </div>
     </div>
     <p class="hint">
@@ -1576,8 +1577,23 @@
       قوت و ضعف شرکت را نشان می‌دهد. نماد را بنویسید و «بررسی نماد» را بزنید؛
       «گزارش PDF» همین تحلیل را با سابقه‌ی فصلی و ماهانه، بازه‌ی خطا، سناریوی
       دلار و ارزش با ضریب‌های مرجع در ۳ تا ۴ صفحه می‌سازد.
+      <button type="button" class="link" data-goto="analysis:outlookHelp">راهنمای شاخص‌ها ←</button>
     </p>
-    <details class="help">
+    <div id="outlookDetail" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card" id="outlookCard">
+    <div class="card-head">
+      <h2>رتبه‌بندی چشم‌انداز بنیادی</h2>
+      <div class="top-actions">
+        <button id="runOutlookBtn" class="primary">▶ رتبه‌بندی</button>
+      </div>
+    </div>
+    <p class="hint">
+      همه‌ی شرکت‌های تولیدی و خدماتی با برآورد سال جاری، بیشترین بازده سود
+      برآوردی اول؛ بانک، بیمه، سرمایه‌گذاری و هلدینگ جدا و با P/NAV و P/B.
+    </p>
+    <details class="help" id="outlookHelp">
       <summary>راهنمای این کارت</summary>
       <div class="help-body">
         <h4>این کارت چه می‌گوید؟</h4>
@@ -1675,7 +1691,6 @@
     <div id="outlookStatus" class="banner is-idle" aria-live="polite" style="margin-top:4px">
       <span class="icon">…</span><div id="outlookStatusText">اجرا نشده.</div>
     </div>
-    <div id="outlookDetail" style="margin-top:12px"></div>
     <div class="table-wrap" id="outlookTable" style="margin-top:16px"></div>
   </div>
 

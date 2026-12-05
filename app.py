@@ -1726,6 +1726,16 @@ def api_codal_run():
     })
 
 
+@app.route("/api/freshness")
+def api_freshness():
+    """How fresh each part of the fundamental section is, for its buttons
+    (panel_freshness.py). Local reads only; cached half a minute."""
+
+    import panel_freshness
+
+    return jsonify(panel_freshness.fundamental())
+
+
 @app.route("/api/fundamentals")
 def api_fundamentals():
     """Filed fundamentals and scores for the screened universe, from cache."""
