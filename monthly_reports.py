@@ -235,6 +235,11 @@ def _amounts(values):
 
 
 def _products(rows, limit=12):
+    """The product rows, largest year-to-date amount first; `limit` None
+    keeps them all. The store keeps twelve (enough for every reader of the
+    shared payload); refinery.py re-reads a refinery's whole slate -- Isfahan
+    files 40 products -- from the raw archive with no limit."""
+
     out = []
     for label, unit, values in rows:
         flat = _flat(label)
@@ -252,11 +257,14 @@ def _products(rows, limit=12):
             }
         out.append(item)
     out.sort(key=lambda p: -abs((p[GROUP_YTD] or {}).get("amount") or 0.0))
-    return out[:limit]
+    return out[:limit] if limit else out
 
 
-def parse(sheets, title):
-    """One monthly report -> a record, or None when nothing was readable."""
+def parse(sheets, title, product_limit=12):
+    """One monthly report -> a record, or None when nothing was readable.
+
+    `product_limit` caps the sales table's product rows (None: all of them).
+    """
 
     period = period_end_of(title)
     if not period or not sheets:
@@ -282,7 +290,7 @@ def parse(sheets, title):
         if kind == "sales":
             total = _grand_total(rows)
             record["sales"] = _amounts(total or _sum_rows(rows))
-            record["products"] = _products(rows)
+            record["products"] = _products(rows, limit=product_limit)
             record["template"] = "manufacturer"
         elif kind in ("revenue",) and record["sales"] is None:
             total = _grand_total(rows)

@@ -440,6 +440,55 @@
     نوعشان از نامشان معلوم است حساب شده‌اند.</p>
   </div>
 
+  <!-- The six listed refineries by their feed discount and crack spread, and
+       the refinery model's profit beside the generic estimate (refinery.py,
+       approved by the owner 2026-12-05). Untested: shown beside, never
+       instead; both are logged daily (refinery_forward_log.py). -->
+  <div class="card" id="refineryCard">
+    <div class="card-head">
+      <h2>پالایشگاه‌ها: تخفیف خوراک و کرک</h2>
+      <span class="badge warning"><span class="dot"></span>آزمون‌نشده</span>
+    </div>
+    <p class="hint">
+      سود پالایشگاه از دو جا می‌آید: <strong>تخفیف خوراک</strong> (شرکت ملی نفت نفت خام را
+      ارزان‌تر از قیمت مرجع می‌فروشد) و <strong>کرک</strong> (فرآورده‌ها بیشتر از قیمت مرجع نفت
+      می‌ارزند). حاشیه‌ی هر بشکه = فروش منهای خرید، تقسیم بر بشکه‌ی خوراک، به دلار با نرخ مرکز
+      مبادله‌ی همان ماه؛ پیش از هزینه‌های تبدیل و مالیات. داده از گزارش ماهانه و صورت‌های مالی
+      خود شرکت‌ها در کدال.
+    </p>
+    <div id="refineryStatus" class="banner is-idle" aria-live="polite" style="margin-top:4px">
+      <span class="icon">…</span><div id="refineryStatusText">در حال بارگذاری…</div>
+    </div>
+    <div class="table-wrap" id="refineryTable"></div>
+    <h3 class="card-subhead">سود ۱۲ ماه آینده‌ی هر سهم در چند حالت (مدل پالایشی، ریال)</h3>
+    <div class="table-wrap" id="refineryScenarios"></div>
+    <div id="refineryWarnings"></div>
+    <details class="help">
+      <summary>قاعده‌های قیمت‌گذاری، دوره به دوره، و منبع هر کدام</summary>
+      <div class="help-body" id="refineryRules"></div>
+    </details>
+    <details class="help">
+      <summary>راهنما: عدد مدل پالایشی چطور ساخته می‌شود؟</summary>
+      <div class="help-body">
+        <ul>
+          <li><strong>حاشیه‌ی ماه‌های باقی‌مانده:</strong> سود ناخالص هر بشکه در تازه‌ترین فصلی که
+          قیمت‌گذاری‌اش مثل امروز بوده (اکنون قیمت ثابت: فصل اول ۱۴۰۵)، با نرخ همان فصل، به‌علاوه‌ی
+          تغییر تخفیف (D) از آن زمان تا امروز.</li>
+          <li><strong>حجم:</strong> ماه‌هایی که گزارششان آمده با حجم واقعی؛ بقیه با میانه‌ی سه ماه اخیر.</li>
+          <li><strong>نرخ:</strong> ماه‌های گذشته با نرخ خودشان، ماه‌های آینده با نرخ امروز (ثابت).</li>
+          <li><strong>سود خالص:</strong> همان نسبت سود خالص به سود ناخالص در آخرین صورت مالی.</li>
+          <li><strong>سال مالی:</strong> سود خالص آخرین صورت مالی + ماه‌های باقی‌مانده.
+          <strong>۱۲ ماه آینده:</strong> از ماه بعد از آخرین گزارش ماهانه.</li>
+        </ul>
+        <p class="help-warn">این مدل آزمون نشده است. در آزمونی تقریبی روی ۳۴ صورت مالی گذشته‌ی همین
+        شش شرکت (۵ آذر ۱۴۰۵)، یک مدل ساده‌ی پالایشی با خطای میانه‌ی ۳۰ تا ۳۵٪ از روش فعلی
+        بات (۱۹٫۵٪) عقب ماند؛ برای همین عدد مدل کنار عدد روش فعلی می‌آید، نه به جای آن. هر دو عدد هر
+        روز در دفتری زنجیره‌شده ثبت می‌شوند تا با صورت‌های سالانه‌ی ۱۴۰۵ (حدود تیر ۱۴۰۶) معلوم شود
+        کدام نزدیک‌تر بود.</p>
+      </div>
+    </details>
+  </div>
+
   </section>
 
   <!-- Codal notices and the AGM / dividend calendar (split out of the summary tab, 2026-11-26). -->

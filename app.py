@@ -1240,6 +1240,21 @@ def api_fundflows():
         return handle_error(exc)
 
 
+@app.route("/api/refineries")
+def api_refineries():
+    """The six listed refineries read by their feed discount and crack, with
+    the refinery model's profit beside the generic outlook's and the pricing
+    rules by period (refinery.py, 2026-12-05). Stored data only; about 7 s
+    the first time on a new data version (one outlook read per refinery),
+    then from the cache."""
+
+    try:
+        import refinery
+        return jsonify(memoise(cache_key("refineries", data_version()), refinery.summary))
+    except Exception as exc:                                    # noqa: BLE001
+        return handle_error(exc)
+
+
 @app.route("/api/announcements")
 def api_announcements():
     """Codal's important announcements of the last days. See codal_announcements.py.
@@ -1333,6 +1348,14 @@ def api_outlook():
                     shares=(result.get("valuation") or {}).get("shares"))
             except Exception:                                   # noqa: BLE001
                 result["fx_exposure"] = None
+            # A refinery's feed discount and crack, and the refinery model's
+            # year beside the generic one (refinery.py, 2026-12-05). None
+            # for every other company.
+            try:
+                import refinery
+                result["refinery"] = refinery.for_code(code, result=result)
+            except Exception:                                   # noqa: BLE001
+                result["refinery"] = None
             return jsonify(result)
 
         return jsonify(memoise(_outlook_key(), fundamental_outlook.screen,

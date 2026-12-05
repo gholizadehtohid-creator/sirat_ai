@@ -1281,6 +1281,7 @@ def _fetch_planned(report, planned, force, only):
     _forward_log()
     _outlook_inputs()
     _outlook_forward_log()
+    _refinery_forward_log()
 
     return results
 
@@ -1355,6 +1356,24 @@ def _outlook_forward_log():
         _note(outlook_forward_log.log_once(verbose=False))
     except Exception as exc:                                    # noqa: BLE001
         _note("outlook forward log failed to run: %s: %s"
+              % (type(exc).__name__, str(exc)[:160]))
+
+
+def _refinery_forward_log():
+    """Write down today's refinery-model estimates beside the generic ones.
+
+    refinery_forward_log.py (2026-12-05) logs the six refineries' fiscal-year
+    profit by the refinery model and by the generic outlook, hash-chained,
+    under backtest_output/REFINERY_FORWARD_PROTOCOL.json. Local reads only,
+    once per Tehran date, a message instead of an exception.
+    """
+
+    try:
+        import refinery_forward_log
+
+        _note(refinery_forward_log.log_once(verbose=False))
+    except Exception as exc:                                    # noqa: BLE001
+        _note("refinery forward log failed to run: %s: %s"
               % (type(exc).__name__, str(exc)[:160]))
 
 

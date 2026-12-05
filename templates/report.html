@@ -279,6 +279,51 @@ td.est { background: var(--accent-soft); font-weight: 700; }
   {% endif %}
 </section>
 
+{# The refinery model (refinery.py, 2026-12-05): only for the six refineries. #}
+{% set rf = refinery %}
+{% if rf %}
+<section class="page">
+  <div class="section-head"><h2>مدل پالایشی: تخفیف خوراک و کرک <span class="pill warn">آزمون‌نشده</span></h2><span class="when">{{ r.symbol }}</span></div>
+  {% if not rf.available %}
+  <p class="note">{{ rf.why }}</p>
+  {% else %}
+  {% set rfg = rf.generic or {} %}{% set rfb = rf.base %}
+  <p>سود پالایشگاه از دو جا می‌آید: تخفیفی که شرکت ملی نفت روی خوراک می‌دهد (خوراک = ۰٫۹۵ × (قیمت مرجع − D)) و کرک، یعنی ارزش فرآورده‌ها بالاتر از قیمت مرجع نفت. حاشیه‌ی هر بشکه = (فروش − خرید) ÷ بشکه‌ی خوراک، به دلار با نرخ مرکز مبادله‌ی همان ماه؛ پیش از هزینه‌های تبدیل و مالیات.</p>
+  <div class="tiles">
+    <div class="tile"><div class="k">EPS سال مالی {{ (rf.fy or "")[:4] }} — مدل پالایشی</div><div class="v">{{ rf.eps.fiscal_year|num }}</div>
+      <div class="s">روش فعلی بات: {{ rfg.eps|num }}{% if rfg.fy and rfg.fy != rf.fy %} (برای {{ rfg.fy }}){% endif %} ریال</div></div>
+    <div class="tile"><div class="k">EPS ۱۲ ماه آینده — مدل</div><div class="v">{{ rf.eps.next12|num }}</div>
+      <div class="s">P/E {{ rf.pe.next12|num(1) }} با قیمت امروز</div></div>
+    <div class="tile"><div class="k">خوراک ماه‌های اخیر</div><div class="v">{{ rf.kbd_recent|num }}</div>
+      <div class="s">هزار بشکه در روز؛ {{ ((rf.utilisation_recent or 0) * 100)|num }}٪ ظرفیت {{ rf.nameplate_kbd|num }}</div></div>
+  </div>
+  <table>
+    <tr><th>ماه</th><th>قاعده</th><th class="n">خوراک (هزار بشکه/روز)</th><th class="n">خوراک $/بشکه</th><th class="n">حاشیه</th><th class="n">تخفیف</th><th class="n">کرک</th></tr>
+    {% for w in rf.months %}{% if w.readable %}
+    <tr><td class="n">{{ w.months[0] }}</td><td>{{ w.regime_label }}</td><td class="n">{{ w.kbd|num }}</td><td class="n">{{ w.feed_usd|num(1) }}</td><td class="n">{{ w.margin_usd|num(1) }}</td><td class="n">{{ w.discount_usd|num(1) }}</td><td class="n">{{ w.crack_usd|num(1) }}</td></tr>
+    {% else %}<tr><td class="n">{{ w.months[0] }}</td><td>{{ w.regime_label }}</td><td colspan="5" class="note">{{ w.why }}</td></tr>{% endif %}{% endfor %}
+    {% for w in [rf.ytd, rf.ytd_prev] %}{% if w and w.readable %}
+    <tr class="est"><td class="n">{{ w.months[0] }} تا {{ w.months[-1] }}</td><td>جمع دوره</td><td class="n">{{ w.kbd|num }}</td><td class="n">{{ w.feed_usd|num(1) }}</td><td class="n">{{ w.margin_usd|num(1) }}</td><td class="n">{{ w.discount_usd|num(1) }}</td><td class="n">{{ w.crack_usd|num(1) }}</td></tr>{% endif %}{% endfor %}
+  </table>
+  {% if rf.ytd_split %}<p>از ابتدای سال، سهم هر سهم از حاشیه‌ی پالایشی (پیش از هزینه‌ی تبدیل و مالیات): تخفیف <b>{{ rf.ytd_split.discount_eps|num }}</b> ریال و کرک <b>{{ rf.ytd_split.crack_eps|num }}</b> ریال.</p>{% endif %}
+  <h3>ماه‌های باقی‌مانده و ۱۲ ماه آینده</h3>
+  <p>پایه: سود ناخالص هر بشکه در {{ rfb.label }} ({{ rfb.gp_usd|num(1) }} دلار، با نرخ همان فصل{% if rfb.volume_approx %}؛ حجم آن فصل تقریبی{% endif %}) به‌علاوه‌ی تغییر تخفیف تا امروز ({{ rfb.shift_usd|num(1) }}) = <b>{{ rfb.margin_usd|num(1) }}</b> دلار در بشکه. حجم ماه‌های گزارش‌نشده میانه‌ی سه ماه اخیر، نرخ آن‌ها نرخ امروز ({{ rf.rate_now|num }} ریال)، و سود خالص {{ ((rf.keep or 0) * 100)|num }}٪ سود ناخالص (نسبت آخرین صورت مالی).
+  سال مالی = سود خالص {{ rf.statement.period_end }} ({{ rf.profit.known|money }}) + {{ rf.rest_months|length }} ماه باقی‌مانده ({{ rf.profit.rest|money }}).
+  {% if rf.d_change %}تغییر تخفیف ({{ rf.d_change.from }} ← {{ rf.d_change.to }}، {{ rf.d_change.usd|num(2) }} دلار در بشکه) سود هر سهم سال را {{ rf.d_change.eps_fy|signed }} ریال جابه‌جا می‌کند.{% endif %}</p>
+  <table>
+    <tr><th>حالت</th><th class="n">EPS سال مالی</th><th class="n">EPS ۱۲ ماه آینده</th></tr>
+    <tr class="est"><td>پایه</td><td class="n">{{ rf.eps.fiscal_year|num }}</td><td class="n">{{ rf.eps.next12|num }}</td></tr>
+    {% for s in rf.scenarios %}<tr><td>{{ s.label }}</td><td class="n">{{ s.eps_fy|num }}</td><td class="n">{{ s.eps_next12|num }}</td></tr>{% endfor %}
+    {% if rf.per_usd %}<tr><td>هر ۱ دلار حاشیه‌ی بیشتر یا کمتر</td><td class="n">±{{ rf.per_usd.fiscal_year|num }}</td><td class="n">±{{ rf.per_usd.next12|num }}</td></tr>{% endif %}
+  </table>
+  {% if rf.slate %}<p class="note">ترکیب فروش از ابتدای سال ({{ rf.slate.products }} فرآورده، گزارش {{ rf.slate.period_end }}):
+    {% for x in rf.slate.groups if (x.value_share or 0) >= 0.005 %}{{ x.label }} {{ (x.value_share * 100)|num }}٪{% if not loop.last %}، {% endif %}{% endfor %}.</p>{% endif %}
+  {% if rf.warnings %}<ul class="list warn">{% for x in rf.warnings %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  <p class="caveat">عدد مدل پالایشی آزمون نشده است. در آزمونی تقریبی روی ۳۴ صورت مالی گذشته‌ی همین شش شرکت، یک مدل ساده‌ی پالایشی (خطای میانه‌ی ۳۰ تا ۳۵٪) از روش فعلی بات (۱۹٫۵٪) عقب ماند؛ برای همین کنار عدد روش فعلی می‌آید، نه به جای آن. هر دو هر روز ثبت می‌شوند تا صورت‌های سالانه‌ی ۱۴۰۵ داوری کنند. قاعده‌های قیمت‌گذاری از منابع خبری‌اند و قاعده‌ی مهر ۱۴۰۵ هنوز از یادداشت‌های صورت مالی تأیید نشده.</p>
+  {% endif %}
+</section>
+{% endif %}
+
 {# ============================== PAGE 3 ============================== #}
 <section class="page">
   <div class="section-head"><h2>فصل به فصل</h2><span class="when">{{ r.symbol }}</span></div>

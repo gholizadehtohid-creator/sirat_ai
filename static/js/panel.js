@@ -4610,6 +4610,7 @@ function renderOutlookDetail(r) {
     `${record}<h3>${esc(r.symbol || "")} <span class="hint">${esc(r.name || "")}</span>` +
     ` <a class="link" href="/api/report?symbol=${encodeURIComponent(r.symbol || "")}" target="_blank" rel="noopener">گزارش PDF ←</a></h3>` +
     table(["شاخص", "مقدار"], rows) + navDetailHtml(r) + monthlyHtml +
+    refineryDetailHtml(r.refinery) +
     `<ul class="evidence" style="margin-top:8px">${flags}${pos}</ul>`;
 }
 
@@ -5260,6 +5261,164 @@ async function loadFundFlows() {
   }
 }
 
+/* ---------- refineries: feed discount and crack (2026-12-05) ----------
+   refinery.py: the six listed refineries' margin per barrel split into the
+   discount NIOC gives and the crack, and the refinery model's profit beside
+   the generic estimate. Untested, so beside and never instead. */
+const usd1 = v => num(v, 1);
+// "14.8 = 7.9 + 7.0" read backwards in a right-to-left cell, and a negative
+// crack made it a puzzle; each part is named instead.
+const refSplit = (m, d, c) => (m === null || m === undefined) ? "—"
+  : `<strong>${usd1(m)}</strong> <span class="hint">تخفیف ${usd1(d)}، کرک ${usd1(c)}</span>`;
+// In the card's wide table an unreadable window is a dash with its reason on
+// hover; in a company's detail the reason is written out.
+const refWin = (w, short = false) => (w && w.readable) ? refSplit(w.margin_usd, w.discount_usd, w.crack_usd)
+  : short ? `<span class="hint" title="${esc((w && w.why) || "")}">—</span>`
+  : `<span class="hint">${esc((w && w.why) || "—")}</span>`;
+
+function refFuelOil(r) {
+  const g = ((r.slate || {}).groups || []).find(x => x.key === "fuel_oil");
+  return g && g.value_share != null ? `${num(g.value_share * 100, 0)}٪` : "—";
+}
+
+function refScenario(r, key) {
+  const s = (r.scenarios || []).find(x => x.key === key);
+  return s ? num(s.eps_next12, 0) : "—";
+}
+
+function renderRefineries(rep) {
+  const rows = (rep && rep.refineries) || [];
+  const ok = rows.filter(r => r && r.available);
+  if (!rows.length) {
+    banner("refineryStatus", "refineryStatusText", "is-warn", "هیچ پالایشگاهی در جدول قاعده‌ها نیست.");
+    return;
+  }
+  const rateNote = rep.rate_now ? `نرخ مرکز مبادله‌ی امروز ${num(rep.rate_now, 0)} ریال (${esc(rep.rate_date || "")})` : "";
+  banner("refineryStatus", "refineryStatusText", ok.length ? "is-live" : "is-warn",
+    `${num(ok.length, 0)} از ${num(rows.length, 0)} پالایشگاه خوانده شد. ${rateNote}. ` +
+    `حاشیه‌ها دلار در هر بشکه خوراک‌اند: حاشیه = تخفیف + کرک.`);
+  const regimeMonths = ((ok.find(r => r.current_months) || {}).current_months || {}).months || [];
+  const fyLabel = ((ok[0] || {}).fy || "").slice(0, 4);
+  $("refineryTable").innerHTML = table(
+    ["نماد", "خوراک ماه‌های اخیر<br><span class=\"hint\">هزار بشکه در روز (٪ ظرفیت)</span>",
+     "حاشیه از ابتدای سال", "همان ماه‌های سال قبل",
+     `ماه‌های قاعده‌ی فعلی<br><span class="hint">${esc(regimeMonths.join("، "))}</span>`,
+     "نفت کوره<br><span class=\"hint\">از ارزش فروش</span>",
+     `EPS سال مالی ${esc(fyLabel)}<br><span class="hint">مدل پالایشی</span>`,
+     `EPS سال مالی ${esc(fyLabel)}<br><span class="hint">روش فعلی بات</span>`,
+     "EPS ۱۲ ماه آینده<br><span class=\"hint\">مدل؛ P/E</span>"],
+    rows.map(r => {
+      if (!r || !r.available) {
+        return [`<strong>${esc((r && r.symbol) || "")}</strong>`,
+                `<span class="hint">${esc((r && r.why) || "خوانده نشد")}</span>`, "", "", "", "", "", "", ""];
+      }
+      const g = r.generic || {};
+      const cm = r.current_months;
+      const sameYear = g.fy && g.fy === r.fy;
+      return [
+        `<strong>${esc(r.symbol)}</strong>${r.reliable ? "" : ' <span class="badge warning"><span class="dot"></span>نااطمینان</span>'}`,
+        `${num(r.kbd_recent, 0)} <span class="hint" title="ظرفیت اسمی ${num(r.nameplate_kbd, 0)}">(${num((r.utilisation_recent || 0) * 100, 0)}٪)</span>`,
+        refWin(r.ytd, true), refWin(r.ytd_prev, true),
+        cm ? refSplit(cm.margin_usd, cm.discount_usd, cm.crack_usd) : "—",
+        refFuelOil(r),
+        `<strong>${num(r.eps.fiscal_year, 0)}</strong>` +
+          (r.fy.slice(0, 4) !== fyLabel ? ` <span class="hint">(${esc(r.fy.slice(0, 4))})</span>` : ""),
+        sameYear ? `${num(g.eps, 0)}` + (g.gap_pct != null ? ` <span class="hint">(مدل ${signed(g.gap_pct, 0)})</span>` : "")
+                 : `<span class="hint">${g.eps != null ? `${num(g.eps, 0)} برای ${esc(g.fy || "")}` : "—"}</span>`,
+        `${num(r.eps.next12, 0)} <span class="hint">(P/E ${num(r.pe.next12, 1)})</span>`];
+    }));
+  $("refineryScenarios").innerHTML = table(
+    ["نماد", "پایه", "نرخ −۱۰٪", "نرخ +۱۰٪", "نرخ +۲۰٪", "هر ۱ دلار حاشیه",
+     "حاشیه‌ی واقعی ماه‌های قاعده‌ی فعلی", "لغو قیمت ثابت",
+     "اثر تغییر D<br><span class=\"hint\">بر EPS ۱۲ ماه</span>"],
+    ok.map(r => [`<strong>${esc(r.symbol)}</strong>`, num(r.eps.next12, 0),
+      refScenario(r, "rate-10"), refScenario(r, "rate+10"), refScenario(r, "rate+20"),
+      r.per_usd ? `±${num(r.per_usd.next12, 0)}` : "—",
+      refScenario(r, "measured"), refScenario(r, "lifted"),
+      r.d_change ? signed(r.d_change.eps_next12, 0, "") : "—"]));
+  // A warning every refinery shares (the current rule is unconfirmed) is
+  // said once, with the names it applies to, not six times.
+  const byText = new Map();
+  for (const r of ok) for (const w of (r.warnings || [])) {
+    if (!byText.has(w)) byText.set(w, []);
+    byText.get(w).push(r.symbol);
+  }
+  $("refineryWarnings").innerHTML = byText.size
+    ? `<ul class="evidence" style="margin-top:8px">${[...byText].map(([w, syms]) =>
+        `<li>⚠ <strong>${syms.length === ok.length && ok.length > 1 ? "همه" : syms.map(esc).join("، ")}:</strong> ${esc(w)}</li>`).join("")}</ul>`
+    : "";
+  $("refineryRules").innerHTML = refineryRulesHtml(rep);
+}
+
+function refineryRulesHtml(rep) {
+  const regs = (rep && rep.regimes) || [];
+  const d = x => x ? `${num(x.light, 1)} / ${num(x.heavy, 1)} / ${num(x.condensate, 1)}` : "—";
+  const rows = regs.map(g => [
+    `<strong>${esc(g.label)}</strong><br><span class="hint">${esc(g.from || "")} تا ${esc(g.to || "اکنون")}</span>`,
+    g.pricing === "frozen" ? "قیمت ثابت" : "قیمت روز (پلاتس)",
+    d(g.discount_usd), num(g.feed_factor, 2),
+    g.confirmed ? "از منابع خبری" : '<span class="down">تأیید نشده</span>',
+    `${esc(g.text || "")}<br>` + (g.sources || []).map(s =>
+      `<a class="link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label)}</a>`).join("<br>")]);
+  const open = regs.flatMap(g => g.open_questions || []);
+  return `<div class="table-wrap">${table(["دوره", "قیمت فرآورده", "D سبک / سنگین / میعانات (دلار)", "ضریب خوراک", "وضعیت", "متن و منبع"], rows)}</div>` +
+    (open.length ? `<p class="help-warn">پرسش‌های باز: ${open.map(esc).join(" ")}</p>` : "") +
+    `<p>${esc((rep && rep.crude_note) || "")} قاعده‌ها در فایل <code>refinery_rules.json</code> هستند و با
+    تأیید هر مورد از یادداشت‌های صورت مالی همان‌جا اصلاح می‌شوند.</p>`;
+}
+
+async function loadRefineries() {
+  try {
+    renderRefineries(await getJSON("/api/refineries"));
+  } catch (err) {
+    $("refineryTable").innerHTML = "";
+    banner("refineryStatus", "refineryStatusText", "is-error",
+      `<strong>بارگذاری نشد.</strong> ${esc(err.message)}`);
+  }
+}
+
+// The refinery model inside one refinery's detail (and nothing for any
+// other company).
+function refineryDetailHtml(f) {
+  if (!f) return "";
+  const head = `<h3 style="margin-top:12px">مدل پالایشی: تخفیف خوراک و کرک <span class="badge warning"><span class="dot"></span>آزمون‌نشده</span></h3>`;
+  if (!f.available) return head + `<p class="hint">${esc(f.why || "خوانده نشد")}</p>`;
+  const g = f.generic || {}, b = f.base || {};
+  const rows = [
+    ["خوراک", `${num(f.kbd_recent, 0)} هزار بشکه در روز در ماه‌های اخیر (${num((f.utilisation_recent || 0) * 100, 0)}٪ ظرفیت اسمی ${num(f.nameplate_kbd, 0)})` +
+      (f.ytd && f.ytd.readable ? `؛ از ابتدای سال ${num(f.ytd.kbd, 0)}، میعانات ${num(f.ytd.cond_share * 100, 0)}٪` : "")],
+    ["حاشیه‌ی هر بشکه از ابتدای سال (دلار)", refWin(f.ytd)],
+    ["همان ماه‌های سال قبل", refWin(f.ytd_prev)],
+  ];
+  if (f.ytd_split) rows.push(["سهم هر سهم از حاشیه‌ی پالایشی، از ابتدای سال",
+    `تخفیف ${num(f.ytd_split.discount_eps, 0)} ریال، کرک ${num(f.ytd_split.crack_eps, 0)} ریال ` +
+    `<span class="hint">(پیش از هزینه‌ی تبدیل و مالیات)</span>`]);
+  rows.push(["پایه‌ی ماه‌های باقی‌مانده",
+    `سود ناخالص ${esc(b.label || "")}: ${usd1(b.gp_usd)} دلار در بشکه، ${signed(b.shift_usd, 1, "")} تغییر تخفیف = ` +
+    `<strong>${usd1(b.margin_usd)}</strong> دلار` + (b.volume_approx ? ' <span class="hint">(حجم آن فصل تقریبی)</span>' : "")]);
+  rows.push([`EPS سال مالی ${esc((f.fy || "").slice(0, 4))}`,
+    `مدل پالایشی <strong>${num(f.eps.fiscal_year, 0)}</strong> ریال؛ روش فعلی بات ${num(g.eps, 0)}` +
+    (g.fy && g.fy !== f.fy ? ` <span class="hint">(برای ${esc(g.fy)})</span>` : "") +
+    ` <span class="hint">(سود خالص ${esc(f.statement.period_end)} + ${num(f.rest_months.length, 0)} ماه باقی‌مانده)</span>`]);
+  rows.push(["EPS ۱۲ ماه آینده (مدل)", `${num(f.eps.next12, 0)} ریال؛ P/E ${num(f.pe.next12, 1)}`]);
+  if (f.d_change) rows.push(["اثر تغییر تخفیف بر EPS سال",
+    `${signed(f.d_change.eps_fy, 0, "")} ریال (${signed(f.d_change.usd, 2, "")} دلار در بشکه، ${esc(f.d_change.from)} ← ${esc(f.d_change.to)})`]);
+  const months = (f.months || []).map(w => w.readable
+    ? [esc(w.months[0]), esc(w.regime_label || ""), num(w.kbd, 0), usd1(w.feed_usd), usd1(w.margin_usd), usd1(w.discount_usd), usd1(w.crack_usd)]
+    : [esc(w.months[0]), esc(w.regime_label || ""), `<span class="hint">${esc(w.why || "")}</span>`, "", "", "", ""]);
+  const scen = (f.scenarios || []).map(s => [esc(s.label), num(s.eps_fy, 0), num(s.eps_next12, 0)]);
+  if (f.per_usd) scen.push(["هر ۱ دلار حاشیه‌ی بیشتر یا کمتر", `±${num(f.per_usd.fiscal_year, 0)}`, `±${num(f.per_usd.next12, 0)}`]);
+  const slate = ((f.slate || {}).groups || []).filter(x => (x.value_share || 0) >= 0.005)
+    .map(x => `${esc(x.label)} ${num(x.value_share * 100, 0)}٪`).join("، ");
+  return head + table(["شاخص", "مقدار"], rows) +
+    (months.length ? table(["ماه", "قاعده", "خوراک (هزار بشکه/روز)", "خوراک $/بشکه", "حاشیه", "تخفیف", "کرک"], months) : "") +
+    (scen.length ? table(["حالت", "EPS سال مالی", "EPS ۱۲ ماه"], scen) : "") +
+    (slate ? `<p class="hint">ترکیب فروش از ابتدای سال (${num(f.slate.products, 0)} فرآورده، از گزارش ${esc(f.slate.period_end || "")}): ${slate}</p>` : "") +
+    ((f.warnings || []).length ? `<ul class="evidence">${f.warnings.map(w => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>` : "") +
+    `<p class="hint">عدد مدل پالایشی آزمون نشده و کنار عدد روش فعلی می‌آید، نه به جای آن؛ هر دو هر روز ثبت می‌شوند. ` +
+    `قاعده‌ها و منبعشان در کارت «پالایشگاه‌ها» در تب «بازار و پول».</p>`;
+}
+
 /* ---------- tabs ----------
    Four tabs instead of one long page (2026-11-05). Each tab's data is
    requested the first time the tab is opened, so the summary is on screen
@@ -5277,7 +5436,7 @@ const TAB_LOADERS = {
   // The allocation banner names today's bill yield, from the valuation.
   assets: [() => loadValuation(), () => loadAllocation(), () => loadOpportunities()],
   market: [() => loadValuation(), () => loadCommodities(), () => loadMarketflow(),
-           () => loadFundFlows()],
+           () => loadFundFlows(), () => loadRefineries()],
   codal: [() => loadAnnouncements(), () => loadCalendar()],
   stocks: [async () => { await loadScreen(); await loadPortfolio(); }],
   live: [() => loadLive()],

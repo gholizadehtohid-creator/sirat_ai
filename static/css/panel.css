@@ -2898,3 +2898,9 @@ a.button {
 .banner.is-live { border-color: color-mix(in srgb, var(--status-good) 45%, var(--frame)); }
 .banner.is-error { border-color: color-mix(in srgb, var(--status-critical) 55%, var(--frame)); }
 .banner.is-idle { border-color: var(--frame); }
+
+/* The refineries card's rules (2026-12-05): the text-and-source column is
+   prose and wraps; the rest of the panel's cells stay on one line. */
+#refineryRules td { white-space: normal; vertical-align: top; }
+#refineryRules td:last-child { min-width: 24em; }
+#refineryRules td:first-child { min-width: 9em; }

@@ -1,0 +1,42 @@
+{
+  "protocol_id": "REFINERY-FORWARD-v1",
+  "written_at": "2026-12-05",
+  "written_by": "SIRAT-AI Research",
+  "written_before": "No entry of backtest_output/refinery_forward_log.jsonl existed when this file was written. The model's estimates for fiscal year 1405 had been seen (2026-11-26 and 2026-12-05); no 12-month statement for 1405 existed for any of the six.",
+  "question": "For the six listed refineries, is the refinery model's estimate of a fiscal year's owners' profit (refinery.py: the newest statement quarter priced the way the current period is priced, moved to today's feed discount) nearer to the profit later reported than the generic outlook's estimate written on the same day?",
+  "what_this_is_not": [
+    "Not a test of any pick, ranking or return, and not an experiment of the Experiment Manager; it claims no reserved window.",
+    "Not a significance test: six companies a year cannot give one. It is a forward record, so that neither method's error is ever judged on years its author had already seen.",
+    "Nothing here changes the outlook forward log (OUTLOOK-FORWARD-v1); the generic estimate is copied beside the model's for convenience and that log stays the record of it."
+  ],
+  "population": "the refineries listed in refinery_rules.json at log time whose refinery.analyse() read is available and names a fiscal year; a refinery without one is counted in the entry, not named.",
+  "logging": {
+    "file": "backtest_output/refinery_forward_log.jsonl",
+    "writer": "refinery_forward_log.log_once(), run by bootstrap's post-run hook after each data run, and by hand with `python refinery_forward_log.py`.",
+    "cadence": "at most one entry per Tehran calendar date; a date with no run has no entry and is never back-filled.",
+    "chain": "entry_hash = sha256(prev_hash + canonical JSON of the entry without entry_hash), canonical = sorted keys, no spaces, UTF-8; genesis 'REFINERY-FORWARD-v1'. The writer refuses a broken chain and refuses once this file's sha256 differs from the one entry 1 carries.",
+    "per_name": "ins_code, symbol, targeted fiscal year, the model's fiscal-year profit and EPS, its next-12-month EPS, the inputs that made them (base quarter, margin $/bbl, recent throughput, today's rate, the share of gross profit kept), whether the model marked itself unreliable, and the generic outlook's fiscal year, profit and EPS of the same day."
+  },
+  "resolution": {
+    "outcome": "owners' net profit (net_profit_owners, else net_profit) of the FIRST published 12-month statement for the targeted fiscal year in the fundamental store (metrics, by published_at).",
+    "match": "same ins_code; period_months = 12; Jalali year and month of period_end equal the targeted fiscal year end. The basis (consolidated or separate) is the one first published."
+  },
+  "scoring": {
+    "unit": "the company-year. Its forecasts are the record of the last logged day of each Jalali month before the resolving statement's publication; each month's pair (model, generic) counts once.",
+    "metric": "absolute log error |ln(actual / estimate)| for each method. A pair whose actual or either estimate is at or below zero is counted as unscorable and reported, not scored.",
+    "summary": "per method, the median absolute log error over all scored company-months, and the number of company-months in which the model was nearer. Reported with the number of company-years (at most six a year).",
+    "reading": "descriptive. The model is not promoted over the generic estimate on this record alone; any change to which number the panel leads with is the owner's decision, taken after the reading, with the reading shown."
+  },
+  "parameters": {
+    "genesis": "REFINERY-FORWARD-v1",
+    "spec": "rfl-v1"
+  },
+  "declared_limits": [
+    "Six companies share one price rule and one exchange rate: their errors move together, and one fiscal year is closer to one observation than to six.",
+    "The model was built and its parameters chosen on 1405's own first half; 1405 is therefore a weak test of it. Fiscal year 1406 is the first year whose whole record starts here.",
+    "The pricing rules in refinery_rules.json may be edited when a company's notes confirm or correct them; each entry records the rules' sha256, so a change is visible in the log, not hidden by it."
+  ],
+  "label_fa": {
+    "collecting": "در حال ثبت روزانه؛ داوری پس از انتشار صورت‌های مالی سالانه‌ی ۱۴۰۵ (حدود تیر ۱۴۰۶)"
+  }
+}

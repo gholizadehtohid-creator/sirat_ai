@@ -664,24 +664,28 @@ def load(ins_code, limit=13):
     """Stored reports for one company, newest period first, one per period.
 
     A correction (اصلاحیه) is a later letter for the same month; the most
-    recently published one wins.
+    recently published one wins (published_at carries the time of day, so
+    two corrections filed the same evening -- شتران's Shahrivar 1405 -- still
+    order). Each record carries its letter's tracing_no, the key of its raw
+    copy in the Codal archive.
     """
 
     _ensure_tables()
     conn = fundamental_db._connect()
     rows = conn.execute("""
-        SELECT period_end, published_at, title, payload FROM monthly_reports
+        SELECT period_end, published_at, title, payload, tracing_no
+        FROM monthly_reports
         WHERE ins_code = ? ORDER BY period_end DESC, published_at DESC
     """, (str(ins_code),)).fetchall()
     conn.close()
 
     out, seen = [], set()
-    for period_end, published, title, payload in rows:
+    for period_end, published, title, payload, tracing in rows:
         if period_end in seen:
             continue
         seen.add(period_end)
         record = json.loads(payload)
-        record.update(published_at=published, title=title)
+        record.update(published_at=published, title=title, tracing_no=tracing)
         out.append(record)
         if len(out) >= limit:
             break
@@ -702,7 +706,7 @@ def load_many(ins_codes=None, limit=13):
     conn = fundamental_db._connect()
     try:
         rows = conn.execute("""
-            SELECT ins_code, period_end, published_at, title, payload
+            SELECT ins_code, period_end, published_at, title, payload, tracing_no
             FROM monthly_reports
             ORDER BY ins_code, period_end DESC, published_at DESC
         """).fetchall()
@@ -710,7 +714,7 @@ def load_many(ins_codes=None, limit=13):
         conn.close()
 
     out, seen = {}, set()
-    for code, period_end, published, title, payload in rows:
+    for code, period_end, published, title, payload, tracing in rows:
         code = str(code)
         if wanted is not None and code not in wanted:
             continue
@@ -719,7 +723,7 @@ def load_many(ins_codes=None, limit=13):
             continue
         seen.add((code, period_end))
         record = json.loads(payload)
-        record.update(published_at=published, title=title)
+        record.update(published_at=published, title=title, tracing_no=tracing)
         kept.append(record)
     return out
 

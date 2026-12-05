@@ -1,0 +1,84 @@
+{
+  "about": "How Iran's listed refineries buy their feed and sell their products, by period. Read by refinery.py; edit a regime or a refinery here and the model follows. Dates are Jalali. 'confirmed': false marks a rule taken from the press and not yet checked against a company's own statement notes (those PDFs sit behind a Codal CAPTCHA). Researched 2026-11-26; see the memory note refinery-pricing-model.",
+  "barrels_per_m3": 6.28981,
+  "regimes": [
+    {
+      "key": "d903",
+      "label": "دستورالعمل ۹۰۳",
+      "from": "1402/10/23",
+      "to": "1404/12/29",
+      "pricing": "platts",
+      "feed_factor": 0.95,
+      "discount_usd": {"light": 5.0, "heavy": 6.0, "condensate": 2.0},
+      "rate": "exchange_centre",
+      "text": "خوراک ۹۵٪ × (میانگین قیمت صادراتی نفت مشابه − D)؛ D: سبک ۵، سنگین ۶، میعانات ۲ دلار. فرآورده‌های اصلی ۱۰۰٪ فوب خلیج فارس (پلاتس). تسعیر با نرخ حواله‌ی مرکز مبادله‌ی همان ماه (از شهریور ۱۴۰۲).",
+      "sources": [
+        {"label": "قانون الحاق مواد (۲)، ماده‌ی ۱ بند الف (۱۳۹۳/۱۲/۰۴)", "url": "https://ravihesab.com/rules/append-govt-financial-regulations-2"},
+        {"label": "صدای بورس: دستورالعمل ۹۰۳ و تمدید آن تا پایان شهریور ۱۴۰۵", "url": "https://www.sedayebourse.ir/news/558070/"}
+      ],
+      "confirmed": true
+    },
+    {
+      "key": "freeze_1405_q1",
+      "label": "قیمت ثابت بهمن ۱۴۰۴",
+      "from": "1405/01/01",
+      "to": "1405/03/22",
+      "pricing": "frozen",
+      "feed_factor": 0.95,
+      "discount_usd": {"light": 5.0, "heavy": 6.0, "condensate": 2.0},
+      "rate": "exchange_centre",
+      "text": "به تصمیم شورای عالی امنیت ملی، خوراک و فرآورده‌ها روی قیمت‌های بهمن ۱۴۰۴ ثابت ماندند.",
+      "sources": [
+        {"label": "بورس‌پرس: پالایش نفت بندرعباس درباره‌ی نرخ‌ها", "url": "https://boursepress.ir/news/243342/"}
+      ],
+      "confirmed": true
+    },
+    {
+      "key": "platts_1405",
+      "label": "بازگشت به پلاتس",
+      "from": "1405/03/23",
+      "to": "1405/06/31",
+      "pricing": "platts",
+      "feed_factor": 0.95,
+      "discount_usd": {"light": 5.0, "heavy": 6.0, "condensate": 2.0},
+      "rate": "exchange_centre",
+      "text": "از ۲۳ خرداد قیمت روز پلاتس و دستورالعمل ۹۰۳ دوباره برقرار شد. کرک صنعت در مرداد از ۳۰ دلار گذشت و سود نیمه‌ی اول ۱۴۰۵ بیشتر از همین دوره آمد.",
+      "sources": [
+        {"label": "بورس‌پرس: پالایش نفت بندرعباس درباره‌ی نرخ‌ها", "url": "https://boursepress.ir/news/243342/"},
+        {"label": "صدای بورس: تمدید دستورالعمل ۹۰۳ تا پایان شهریور ۱۴۰۵", "url": "https://www.sedayebourse.ir/news/558070/"}
+      ],
+      "confirmed": true
+    },
+    {
+      "key": "res81312",
+      "label": "مصوبه‌ی ۸۱۳۱۲ هیئت وزیران",
+      "from": "1405/07/01",
+      "to": null,
+      "pricing": "frozen",
+      "feed_factor": 0.95,
+      "discount_usd": {"light": 2.0, "heavy": 4.1, "condensate": 3.1},
+      "rate": "exchange_centre",
+      "text": "بند ۷ مصوبه‌ی ۸۱۳۱۲ (۱۵ مهر ۱۴۰۵): فرآورده‌های اصلی و خوراک معادل آن‌ها روی آخرین قیمت دلاری پیش از ۹ اسفند ۱۴۰۴، ضرب در نرخ همان ماه؛ فرآورده‌های ویژه به قیمت روز. D نفت سبک از ۵ به ۲ و سنگین از ۶ به ۴٫۱ دلار کم شد و D میعانات از ۲ به ۳٫۱ رسید. معلوم نیست ضریب ۹۵٪ باقی مانده یا نه؛ اینجا باقی فرض شده.",
+      "sources": [
+        {"label": "باشگاه خبرنگاران جوان: بند ۷ مصوبه‌ی ۸۱۳۱۲", "url": "https://www.yjc.ir/fa/news/9138432/"},
+        {"label": "صدای بورس: تخفیف‌های تازه‌ی خوراک", "url": "https://www.sedayebourse.ir/news/558070/"},
+        {"label": "اقتصادنیوز: تخفیف خوراک پالایشگاه‌ها", "url": "https://www.eghtesadnews.com/%D8%A8%D8%AE%D8%B4-%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF%DB%8C-67/812951-"}
+      ],
+      "confirmed": false,
+      "open_questions": [
+        "آیا ضریب ۹۵٪ بعد از مصوبه‌ی مهر باقی است؟",
+        "قیمت‌ها تا کی ثابت می‌مانند؟",
+        "آیا شرکت‌ها کاهش D را از خود مهر در صورت‌حساب‌ها اعمال کرده‌اند؟"
+      ]
+    }
+  ],
+  "refineries": [
+    {"ins_code": "7745894403636165", "symbol": "شپنا", "name": "پالایش نفت اصفهان", "nameplate_kbd": 375, "crude": "light"},
+    {"ins_code": "35366681030756042", "symbol": "شبندر", "name": "پالایش نفت بندرعباس", "nameplate_kbd": 320, "crude": "mixed"},
+    {"ins_code": "51617145873056483", "symbol": "شتران", "name": "پالایش نفت تهران", "nameplate_kbd": 250, "crude": "heavy"},
+    {"ins_code": "48753732042176709", "symbol": "شبریز", "name": "پالایش نفت تبریز", "nameplate_kbd": 110, "crude": "mixed"},
+    {"ins_code": "14031158866706953", "symbol": "شراز", "name": "پالایش نفت شیراز", "nameplate_kbd": 40, "crude": "heavy", "note": "ظرفیت اسمی ۴۰؛ عملیاتی حدود ۶۰ هزار بشکه"},
+    {"ins_code": "60247433951600827", "symbol": "شاوان", "name": "پالایش نفت لاوان", "nameplate_kbd": 53, "crude": "light"}
+  ],
+  "crude_note": "نوع نفت هر پالایشگاه (سبک، سنگین یا ترکیبی) فرض است و از یادداشت‌های صورت مالی تأیید نشده؛ «ترکیبی» میانگین D سبک و سنگین را می‌گیرد. سهم میعانات از گزارش ماهانه‌ی خود شرکت خوانده می‌شود."
+}

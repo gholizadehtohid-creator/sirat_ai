@@ -562,6 +562,13 @@ def gather(symbol, refresh_inputs=True):
            "opportunity": result.get("hurdle") or {}}
     import fx
     ctx["dollar"] = fx.summary()
+    # A refinery's feed discount and crack and the refinery model's year
+    # (refinery.py, 2026-12-05); None for every other company.
+    try:
+        import refinery
+        ctx["refinery"] = refinery.for_code(code, result=result)
+    except Exception:                                           # noqa: BLE001
+        ctx["refinery"] = None
     # One unit for every statement figure in the report, fitted to the
     # company: فولاد's year is ~1,500 thousand billion rials, a small maker's
     # a few hundred billion.
