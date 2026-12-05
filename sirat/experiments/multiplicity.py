@@ -74,7 +74,7 @@ FAMILIES = {
     "allocation": "what to hold: equity, gold, fixed income, bills -- not "
                   "which stock (E1, E4, E27, E28, E34, E35, E36)",
     "selection": "which stock: baskets, fundamental and price rules "
-                 "(E2, E6, E9, E11, E13, E19, E20, E26, E30-E33)",
+                 "(E2, E6, E9, E11, E13, E19, E20, E26, E30-E33, E37, E38)",
     "execution": "can a signal be traded: costs, queues, fills "
                  "(E3, E5, E14, E15, E22)",
     "flow": "what client-type flow predicts (E21, E24, E25)",
@@ -88,6 +88,7 @@ FAMILY_OF = {
     "E11": "selection", "E13": "selection", "E19": "selection",
     "E20": "selection", "E26": "selection", "E30": "selection",
     "E31": "selection", "E32": "selection", "E33": "selection",
+    "E37": "selection", "E38": "selection",
     "E3": "execution", "E5": "execution", "E14": "execution",
     "E15": "execution", "E22": "execution",
     "E21": "flow", "E24": "flow", "E25": "flow",
@@ -147,6 +148,16 @@ PRIMARY = {
                                             "p")},
             "own_alpha": None,
             "own_rule": "Holm at 0.05 over H1-H3, 12-month blocks"},
+    "E37": {"file": "E37_results.json",
+            "p": {"H1_trailing_reading": ("test", "p_one_sided")},
+            "own_alpha": 0.008,
+            "own_rule": "Bonferroni over six selection tests on 2021-2026 "
+                        "(0.008), 12-decision blocks"},
+    "E38": {"file": "E38_results.json",
+            "p": {"H1_forward_reading": ("test", "p_one_sided")},
+            "own_alpha": 0.008,
+            "own_rule": "Bonferroni over six selection tests on 2021-2026 "
+                        "(0.008), 12-decision blocks"},
 }
 
 
