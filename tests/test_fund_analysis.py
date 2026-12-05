@@ -133,6 +133,24 @@ class AnalyseFundTests(unittest.TestCase):
         self.assertEqual(r["forward_nav"]["central"], 10800)    # still read from NAV
         self.assertTrue(any("NAV" in n for n in r["notes"]))
 
+    def test_the_years_estimate_is_read_beside_it(self):
+        data = _fund_data(10500.0)
+        # 8 shares at 120 on the year's estimate: 960 against 800 today.
+        data["forward"] = {"S": {"central": 120.0}}
+        with mock.patch("portfolio_value.fundamental", return_value=dict(FORWARD)):
+            r = fa.analyse_fund(FUND, data)
+        fy = r["forward_fy"]
+        self.assertEqual(fy["stock_change_pct"], 20.0)
+        self.assertEqual(fy["forward_nav"], 11600)              # 10000 x (1 + 0.8 x 0.2)
+        self.assertEqual(fy["nav_change_pct"], 16.0)
+        self.assertEqual(fy["covered_pct"], 100.0)
+        self.assertEqual(r["top"][0]["fy_upside_pct"], 20.0)
+        self.assertEqual(r["forward_nav"]["central"], 10800)    # the first reading unchanged
+
+    def test_without_estimates_there_is_no_second_reading(self):
+        r = self.read(10500.0)
+        self.assertIsNone(r["forward_fy"]["forward_nav"])
+
     def test_a_fund_without_a_portfolio_says_why(self):
         data = _fund_data(10500.0)
         data["portfolios"] = {}

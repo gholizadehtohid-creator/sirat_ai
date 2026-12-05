@@ -2035,25 +2035,84 @@ _PEERS = {"at": None, "value": None}
 PEERS_TTL = 600.0
 
 
+# Peer groups inside an exchange industry that holds two businesses priced
+# apart (the owner, 2026-12-05). «فراورده‌های نفتی» files the refineries
+# (P/E 3.2 to 4.2 that day) beside the lubricant makers (شرانل، شبهرن، شنفت،
+# شپاس، شسپا: 6.3 to 10.8), and its one median of 4.3 valued شرانل 60% and
+# شسپا 31% under their prices while their own P/Es were 10.8 and 6.3. The
+# refineries are refinery_rules.json's; an investment company filed in the
+# industry (ونفت) is valued on its portfolio and is in neither group.
+SPLIT_SECTORS = {"فراورده هاي نفتي، كك و سوخت هسته اي":
+                 ("پالایشگاه‌ها", "روغن و سایر فراورده‌های نفتی")}
+_REFINERY_CODES = {"value": None}
+
+
+def _norm(text):
+    import re
+    import persian
+    return re.sub(r"[\s‌]", "", persian.normalize(text or ""))
+
+
+def _refinery_codes():
+    if _REFINERY_CODES["value"] is None:
+        try:
+            import refinery
+            rules = refinery.load_rules()
+            _REFINERY_CODES["value"] = {str(r["ins_code"]) for r in
+                                        rules.get("refineries") or () if r.get("ins_code")}
+        except Exception:                                       # noqa: BLE001
+            _REFINERY_CODES["value"] = set()
+    return _REFINERY_CODES["value"]
+
+
+def peer_group(ins_code, sector, name=None):
+    """The group whose median P/E values this company: its exchange
+    industry, or a part of one (SPLIT_SECTORS). None: no group."""
+
+    sector = (sector or "").strip()
+    parts = next((v for k, v in SPLIT_SECTORS.items() if _norm(k) == _norm(sector)), None)
+    if not parts:
+        return sector
+    if str(ins_code) in _refinery_codes():
+        return "%s — %s" % (sector, parts[0])
+    if _norm(name).startswith("سرمایهگذاری"):
+        return None
+    return "%s — %s" % (sector, parts[1])
+
+
+def _group(peers, ins_code, sector):
+    """The company's peer group as valuation_peers() read it; its industry
+    where the peers carry no groups (callers that build their own)."""
+
+    group_of = (peers or {}).get("group_of")
+    if group_of and str(ins_code) in group_of:
+        return group_of[str(ins_code)]
+    return (sector or "").strip()
+
+
 def valuation_peers():
-    """{sector_pe, sector_n, market_pe, market_as_of, own_pe} for fair_value(),
-    re-read after PEERS_TTL seconds."""
+    """{sector_pe, sector_n, market_pe, market_as_of, own_pe, group_of} for
+    fair_value(), re-read after PEERS_TTL seconds. sector_pe and sector_n
+    are keyed by peer group (peer_group): the industry, but for
+    SPLIT_SECTORS."""
 
     import time as _time
 
     now = _time.monotonic()
     if _PEERS["at"] is not None and now - _PEERS["at"] < PEERS_TTL:
         return _PEERS["value"]
-    sectors = {}
+    groups = {}
     for inst in database.load_instruments(equities_only=True):
-        sectors[str(inst["ins_code"])] = (inst.get("sector_name") or "").strip()
+        code = str(inst["ins_code"])
+        groups[code] = peer_group(code, inst.get("sector_name"), inst.get("name_fa"))
     by_sector = {}
     for code, pe in published_pe().items():
-        if 0 < pe <= PEER_PE_MAX and sectors.get(code):
-            by_sector.setdefault(sectors[code], []).append(pe)
+        if 0 < pe <= PEER_PE_MAX and groups.get(code):
+            by_sector.setdefault(groups[code], []).append(pe)
     value = {"sector_pe": {k: _round(_median(v)) for k, v in by_sector.items()
                            if len(v) >= SECTOR_PEERS_MIN},
              "sector_n": {k: len(v) for k, v in by_sector.items()},
+             "group_of": groups,
              "market_pe": None, "market_as_of": None, "own_pe": {}}
     try:
         import market_valuation
@@ -2132,11 +2191,15 @@ def fair_value(kind, ins_code, sector, eps_ttm, eps, estimate_range, price,
     if not eps_ttm or eps_ttm <= 0 or not peers:
         return None
     anchors = []
-    s_pe = (peers.get("sector_pe") or {}).get((sector or "").strip())
+    group = _group(peers, ins_code, sector)
+    s_pe = (peers.get("sector_pe") or {}).get(group) if group else None
     if s_pe:
+        part = group.split(" — ", 1)[1] if " — " in group else None
         anchors.append({"key": "sector",
-                        "label": "میانه‌ی P/E صنعت (%d نماد، بورس)"
-                        % (peers.get("sector_n") or {}).get((sector or "").strip(), 0),
+                        "label": ("میانه‌ی P/E %s (%d نماد، بورس)" % (part, (peers.get("sector_n") or {}).get(group, 0))
+                                  if part else
+                                  "میانه‌ی P/E صنعت (%d نماد، بورس)"
+                                  % (peers.get("sector_n") or {}).get(group, 0)),
                         "multiple": s_pe})
     own = (peers.get("own_pe") or {}).get(str(ins_code))
     if own:
@@ -2815,6 +2878,94 @@ def fair_values(codes):
     return out
 
 
+def _time_mod():
+    import time as _time
+    return _time
+
+
+# The second reading of a company's value, on the year's estimate rather
+# than on the past twelve months (the owner, 2026-12-05): the estimated EPS
+# of its current fiscal year at its peer group's median FORWARD P/E (each
+# peer's price over its own estimate of the same kind). Both sides are on
+# the estimate, so a year's growth is counted once -- trailing multiples on
+# the estimate counted it twice and read three quarters of the market
+# "undervalued" (fair_value's note). Untested, like the first reading, and
+# with the estimator's error besides (outlook v3: ~19-31% on profit).
+_FORWARD = {"at": None, "value": None}
+
+
+def _forward_peer(r):
+    """Can this result's forward P/E stand in its group's median?"""
+
+    v = r.get("valuation") or {}
+    pe = v.get("pe_forward")
+    age = (r.get("latest") or {}).get("age_months")
+    return bool(r.get("kind") == OPERATING and not r.get("doubts")
+                and pe and 0 < pe <= PEER_PE_MAX and not holding_by_value(r)
+                and not (r.get("trading") or {}).get("illiquid")
+                and (age is None or age <= STALE_MONTHS))
+
+
+def _forward_from(analysed, group_of):
+    """{ins_code: forward reading} from analyse() results keyed by code."""
+
+    def group(code, r):
+        return group_of[code] if code in group_of else (r.get("sector") or "").strip()
+
+    by_group = {}
+    for code, r in analysed.items():
+        g = group(code, r)
+        if g and _forward_peer(r):
+            by_group.setdefault(g, []).append(r["valuation"]["pe_forward"])
+    medians = {g: _median(v) for g, v in by_group.items() if len(v) >= SECTOR_PEERS_MIN}
+    out = {}
+    for code, r in analysed.items():
+        age = (r.get("latest") or {}).get("age_months")
+        if r.get("kind") != OPERATING or r.get("doubts") or holding_by_value(r) or \
+                (age is not None and age > STALE_MONTHS):
+            continue
+        fwd = r.get("forward") or {}
+        eps = fwd.get("eps")
+        g = group(code, r)
+        m = medians.get(g) if g else None
+        if not (eps and eps > 0 and m):
+            continue
+        rng = fwd.get("range") or {}
+        price = (r.get("valuation") or {}).get("price")
+        central = eps * m
+        out[code] = {"basis": "pe_forward", "central": central,
+                     "low": rng["eps_low"] * m if rng.get("eps_low") else None,
+                     "high": rng["eps_high"] * m if rng.get("eps_high") else None,
+                     "multiple": _round(m), "group": g, "peers": len(by_group[g]),
+                     "eps": eps,
+                     "upside_pct": _pct(central / price - 1) if price else None}
+    return out
+
+
+def forward_values(codes=None):
+    """{ins_code: forward reading} for these companies (all if None): the
+    last screen's when fresh, else every equity read now -- the group
+    medians need all of them (~the screen's time)."""
+
+    _time = _time_mod()
+    cached = _FORWARD["value"]
+    if cached is None or _time.monotonic() - _FORWARD["at"] >= FAIR_TTL:
+        inputs = _inputs()
+        analysed = {}
+        for code, inst in inputs["instruments"].items():
+            if code in inputs["halted"]:
+                continue
+            result = _analyse_with(code, inputs)
+            if result:
+                result.setdefault("sector", inst.get("sector_name"))
+                analysed[code] = result
+        cached = _forward_from(analysed, valuation_peers().get("group_of") or {})
+        _FORWARD.update(at=_time.monotonic(), value=cached)
+    if codes is None:
+        return dict(cached)
+    return {str(c): cached[str(c)] for c in codes if str(c) in cached}
+
+
 def holding_by_value(result):
     """Is this operating company a holding by value: its listed portfolio,
     at today's prices, at least HOLDING_VALUE_SHARE of its market value?"""
@@ -3017,19 +3168,26 @@ def screen(min_yield_pct=None, max_flags=1, limit=60, today=None):
             continue
         ranked.append(result)
 
-    # Relative value: each P/E against its own industry's, among the ranked.
+    # Relative value: each P/E against its own peer group's (its industry,
+    # but for SPLIT_SECTORS), among the ranked.
+    peers = valuation_peers()
     by_sector = {}
     for r in ranked:
-        by_sector.setdefault(r["sector"], []).append(
+        by_sector.setdefault(_group(peers, r.get("ins_code"), r["sector"]), []).append(
             r["valuation"]["pe_forward"])
     medians = {k: _median([v for v in vs if v]) for k, vs in by_sector.items()
-               if len([v for v in vs if v]) >= SECTOR_PEERS_MIN}
+               if k and len([v for v in vs if v]) >= SECTOR_PEERS_MIN}
     for r in ranked:
-        median = medians.get(r["sector"])
+        group = _group(peers, r.get("ins_code"), r["sector"])
+        median = medians.get(group)
         pe = r["valuation"]["pe_forward"]
         r["valuation"]["sector_pe_median"] = _round(median)
         r["valuation"]["pe_vs_sector"] = _round(pe / median) if median and pe             else None
-        r["valuation"]["sector_peers"] = len(by_sector.get(r["sector"]) or [])
+        r["valuation"]["sector_peers"] = len(by_sector.get(group) or [])
+
+    # The same companies at their peer group's FORWARD P/E (forward_values).
+    _FORWARD.update(at=_time_mod().monotonic(),
+                    value=_forward_from(analysed, peers.get("group_of") or {}))
 
     # Every portfolio's forward-looking value, on the fundamental values
     # just read for every company; and the per-row working lists dropped.

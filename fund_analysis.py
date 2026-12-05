@@ -70,6 +70,8 @@ LOG_PATH = os.path.join(ROOT, "backtest_output", "fund_forward_log.jsonl")
 PROTOCOL_PATH = os.path.join(ROOT, "backtest_output", "FUND_FORWARD_PROTOCOL.json")
 GENESIS = "FUND-FORWARD-v1"
 SPEC = "ffl-v1"
+# Which peer groups the fundamental value used (logged per entry).
+FAIR_PEERS = "industry; oil products split into refineries and the rest (2026-12-05)"
 
 # The slope of a unit on its portfolio: weekly returns over this many sessions.
 BETA_SESSIONS = 150
@@ -211,6 +213,9 @@ def inputs(funds=None):
     held = sorted({r["ins_code"] for _t, rows in valued.values() for r in rows
                    if r.get("ins_code")})
     fair = fo.fair_values(held) if held else {}
+    # The second reading: each share on the year's estimate at its peer
+    # group's forward P/E (fundamental_outlook.forward_values).
+    forward = fo.forward_values(held) if held else {}
     closes = _stock_closes(held, BETA_SESSIONS + 40) if held else {}
     refiners = {}
     try:
@@ -226,7 +231,7 @@ def inputs(funds=None):
         pass
     return {"funds": funds, "portfolios": portfolios, "nav": nav,
             "nav_series": nav_series, "bars": bars, "prices": prices,
-            "valued": valued, "fair": fair, "closes": closes,
+            "valued": valued, "fair": fair, "forward": forward, "closes": closes,
             "refiners": refiners, "bill": fo.opportunity_rate(),
             "expected_period": fp.expected_period()}
 
@@ -362,6 +367,22 @@ def analyse_fund(fund, data):
         for key in ("central", "low", "high"):
             forward_nav[key] = nav * (1.0 + exp["value"] * g[key])
 
+    # The second reading: the same arithmetic on the year's estimate at each
+    # share's peer group forward P/E. Shares without one stay at today's
+    # price, as in the first.
+    fy = data.get("forward") or {}
+    fy_gain = fy_covered = 0.0
+    for row in valued:
+        reading = fy.get(row.get("ins_code")) if row.get("ins_code") else None
+        if not (reading and row.get("priced") and row.get("match") != "underlying"):
+            continue
+        count = (row.get("shares") or 0.0) * (row.get("factor") or 1.0)
+        fy_gain += count * reading["central"] - row["value_today"]
+        fy_covered += row["value_today"]
+    fy_g = fy_gain / listed_today if listed_today > 0 and fy_covered else None
+    fy_nav = (nav * (1.0 + exp["value"] * fy_g)
+              if nav and exp.get("value") is not None and fy_g is not None else None)
+
     # Trailing P/E of the covered shares, from each one's fundamental value.
     earnings = covered_value = 0.0
     for row in valued:
@@ -383,7 +404,9 @@ def analyse_fund(fund, data):
                     "change_pct": _pct(row["value_today"] / row["period_value"] - 1.0)
                     if row.get("period_value") and row.get("priced") else None,
                     "fair_upside_pct": _pct(row["fair_per_share"] / price_now - 1.0)
-                    if row.get("fair_per_share") and price_now else None})
+                    if row.get("fair_per_share") and price_now else None,
+                    "fy_upside_pct": _pct(fy[row["ins_code"]]["central"] / price_now - 1.0)
+                    if row.get("ins_code") in fy and price_now else None})
 
     refinery_view = None
     refiner_value = sum(r["value_today"] for r in valued
@@ -437,6 +460,12 @@ def analyse_fund(fund, data):
         upside_pct=_pct(central / price - 1.0) if central and price and not suspect else None,
         price_to_forward=_r(price / central, 3) if central and price and not suspect else None,
         price_suspect=suspect,
+        forward_fy={"stock_change_pct": _pct(fy_g),
+                    "forward_nav": _r(fy_nav, 0),
+                    "nav_change_pct": _pct(fy_nav / nav - 1.0) if fy_nav and nav else None,
+                    "upside_pct": _pct(fy_nav / price - 1.0)
+                    if fy_nav and price and not suspect else None,
+                    "covered_pct": _pct(fy_covered / listed_today) if listed_today else None},
         pe_trailing=_r(pe, 1), top=top, refinery=refinery_view, notes=notes)
     return base
 
@@ -611,7 +640,7 @@ def render_html(report, font_url=None):
         rows.append('<h2>%s <span class="hint">(%d صندوق)</span></h2>' % (title, len(funds)))
         rows.append('<table><tr><th>نماد</th><th>قیمت</th><th>NAV</th><th>حباب</th>'
                     '<th>سهم سهام</th><th>تغییر سهام از گزارش</th><th>P/E پرتفوی</th>'
-                    '<th>تغییر بنیادی سهام</th><th>ضریب حرکت</th><th>NAV آینده‌نگر</th><th>نسبت به NAV</th>'
+                    '<th>تغییر بنیادی سهام</th><th>ضریب حرکت</th><th>NAV آینده‌نگر <span class="hint">(نسبت به NAV)</span></th>'
                     '<th>نسبت به قیمت</th><th>پوشش</th><th>بزرگ‌ترین‌ها</th></tr>')
         for f in funds:
             ex = f.get("exposure") or {}
@@ -624,17 +653,21 @@ def render_html(report, font_url=None):
             sc = f.get("stock_change_pct") or {}
             tops = "، ".join("%s %s٪" % (_e(t.get("symbol") or t.get("name")), _n(t.get("weight_pct"), 0))
                             for t in (f.get("top") or [])[:4])
+            fy = f.get("forward_fy") or {}
+            fy_text = ("<br><span class='hint'>با سود سال جاری: %s (%s٪)</span>"
+                       % (_n(fy.get("forward_nav")), _s(fy.get("nav_change_pct"), 0))
+                       if fy.get("forward_nav") else "")
             rows.append(
                 "<tr><td><b>%s</b>%s</td><td>%s</td><td>%s</td><td class='%s'>%s٪</td>"
                 "<td>%s٪</td><td>%s٪</td><td>%s</td><td>%s٪ <span class='hint'>(%s تا %s)</span></td>"
-                "<td>%s</td><td>%s</td><td>%s٪</td><td class='%s'>%s٪</td><td>%s٪</td><td class='hint'>%s</td></tr>" % (
+                "<td>%s</td><td>%s <span class='hint'>(%s٪)</span>%s</td><td class='%s'>%s٪</td><td>%s٪</td><td class='hint'>%s</td></tr>" % (
                     _e(f["symbol"]), (' <span class="hint">%s</span>' % _e(f["period_end"])),
                     _n(f.get("price")), _n(f.get("nav")),
                     "down" if (f.get("bubble_pct") or 0) > 0 else "up", _s(f.get("bubble_pct"), 1),
                     _n(f.get("stock_weight_pct"), 0), _s(f.get("since_report_pct"), 1),
                     _n(f.get("pe_trailing"), 1),
                     _s(sc.get("central"), 0), _s(sc.get("low"), 0), _s(sc.get("high"), 0),
-                    ex_text, _n(fwd.get("central")), _s(f.get("nav_change_pct"), 0),
+                    ex_text, _n(fwd.get("central")), _s(f.get("nav_change_pct"), 0), fy_text,
                     "up" if (f.get("upside_pct") or 0) >= 0 else "down", _s(f.get("upside_pct"), 0),
                     _n(f.get("covered_pct"), 0), tops))
             extra = list(f.get("notes") or [])
@@ -644,7 +677,7 @@ def render_html(report, font_url=None):
                              "امسالشان را به‌طور وزنی %s٪ نسبت به روش عمومی برآورد می‌کند" % (
                                  _n(rv["share_pct"], 0), "، ".join(rv["symbols"]), _s(rv["gap_pct"], 0)))
             if extra:
-                rows.append('<tr class="note"><td></td><td colspan="13">%s</td></tr>'
+                rows.append('<tr class="note"><td></td><td colspan="12">%s</td></tr>'
                             % "<br>".join(_e(x) for x in extra))
         rows.append("</table>")
 
@@ -692,6 +725,9 @@ tr.note td { color: #5b6b82; font-size: 11px; border-bottom: 1px solid #eef1f5; 
 (سود ۱۲ ماه گذشته × P/E صنعت). «تغییر بنیادی سهام» فاصله‌ی این دو است. «ضریب حرکت» می‌گوید واحد صندوق با هر ۱٪
 حرکت سهامش چقدر حرکت می‌کند: در صندوق عادی سهم سهام از دارایی‌ها، در صندوق اهرمی شیب اندازه‌گیری‌شده‌ی بازده هفتگی
 واحد روی بازده پرتفوی خودش (۱۵۰ جلسه‌ی اخیر). NAV آینده‌نگر = NAV امروز × (۱ + ضریب × تغییر بنیادی سهام).
+زیر آن، «با سود سال جاری» همین حساب است با ارزش دیگری برای هر سهم: سود برآوردی سال جاری × میانه‌ی P/E آینده‌نگر
+همان گروه (هر دو بر پایه‌ی برآورد، تا رشد یک سال دو بار شمرده نشود)؛ خطای برآورد سود هم به آن اضافه می‌شود.
+در صنعت «فراورده‌های نفتی» پالایشگاه‌ها و روغن‌سازها دو گروه جدا حساب می‌شوند.
 <b>آزمون‌نشده:</b> ارزش بنیادی‌ای که پشت این اعداد است در رتبه‌بندی شرکت‌ها از شاخص بهتر نبود (E30 تا E33)؛ این گزارش
 توصیف است، نه پیشنهاد خرید. هر روز در دفتر پیش‌رو (FUND-FORWARD-v1) ثبت می‌شود تا روزی بشود سنجیدش.
 </div>
@@ -730,15 +766,22 @@ def log_entry(report, protocol_hash):
                       "exposure": (f.get("exposure") or {}).get("value"),
                       "exposure_method": (f.get("exposure") or {}).get("method"),
                       "stock_change_pct": (f.get("stock_change_pct") or {}).get("central"),
-                      "covered_pct": f.get("covered_pct")})
+                      "covered_pct": f.get("covered_pct"),
+                      # Beside the protocol's reading, not instead of it
+                      # (added 2026-12-05, after entry 1).
+                      "forward_nav_fy": (f.get("forward_fy") or {}).get("forward_nav")})
     holds = [{"ins_code": h["ins_code"], "symbol": h["symbol"], "kind": h["kind"],
               "price": _r(h.get("price"), 0), "nav_today": h.get("nav_today"),
               "forward": h.get("forward"), "covered_pct": h.get("covered_pct")}
              for h in report.get("holdings") or ()]
     funds.sort(key=lambda r: r["ins_code"])
     holds.sort(key=lambda r: r["ins_code"])
+    # What "the bot's fundamental value" meant on the day: from the second
+    # entry on, the oil-products industry is two peer groups (refineries,
+    # lubricants and the rest; fundamental_outlook.SPLIT_SECTORS).
     return {"spec": SPEC, "date": report["date"], "logged_at": report["built_at"],
-            "protocol_sha256": protocol_hash, "funds": funds, "holdings": holds}
+            "protocol_sha256": protocol_hash, "fair_peers": FAIR_PEERS,
+            "funds": funds, "holdings": holds}
 
 
 def log_once(report, log_path=None, protocol_path=None):

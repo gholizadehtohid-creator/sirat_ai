@@ -4762,7 +4762,9 @@ function fundRow(f) {
     `${num(f.stock_weight_pct, 0)}٪ <span class="hint">(${esc(f.period_end || "")})</span>`,
     sc.central == null ? "—" : `${signed(sc.central, 0)} <span class="hint">(${signed(sc.low, 0)} تا ${signed(sc.high, 0)})</span>`,
     fundExposureCell(f.exposure),
-    fw.central == null ? "—" : `<strong>${num(fw.central, 0)}</strong> <span class="hint">(${signed(f.nav_change_pct, 0)})</span>`,
+    (fw.central == null ? "—" : `<strong>${num(fw.central, 0)}</strong> <span class="hint">(${signed(f.nav_change_pct, 0)})</span>`) +
+      ((f.forward_fy || {}).forward_nav != null
+        ? `<br><span class="hint" title="سود برآوردی سال جاری × P/E آینده‌نگر گروه">با سود سال جاری: ${num(f.forward_fy.forward_nav, 0)} (${signed(f.forward_fy.nav_change_pct, 0)})</span>` : ""),
     f.upside_pct == null ? (f.price_suspect ? '<span class="hint">قیمت/NAV مشکوک</span>' : "—") : signed(f.upside_pct, 0),
     f.covered_pct == null ? "—" : `${num(f.covered_pct, 0)}٪`,
     `<span class="hint">${fundTops(f)}</span>`];
@@ -4855,18 +4857,26 @@ function renderFundDetail(f) {
       ? (f.price_suspect ? '<span class="hint">ساخته نشد: فاصله‌ی قیمت و NAV غیرعادی است</span>' : "—")
       : signed(f.upside_pct, 0)],
   ];
+  const fy = f.forward_fy || {};
+  if (fy.forward_nav != null) rows.push(["NAV آینده‌نگر با سود سال جاری",
+    `<strong>${num(fy.forward_nav, 0)}</strong> (${signed(fy.nav_change_pct, 0)} نسبت به NAV` +
+    (fy.upside_pct != null ? `، ${signed(fy.upside_pct, 0)} نسبت به قیمت` : "") + ")" +
+    ` <span class="hint">تغییر سهام ${signed(fy.stock_change_pct, 0)}؛ پوشش ${num(fy.covered_pct, 0)}٪. ` +
+    `هر سهم: سود برآوردی سال جاری × میانه‌ی P/E آینده‌نگر گروهش؛ خطای برآورد سود هم در آن هست.</span>`]);
   if (f.refinery) rows.push(["پالایشگاه‌ها در پرتفوی",
     `${num(f.refinery.share_pct, 0)}٪ سهام (${(f.refinery.symbols || []).map(esc).join("، ")})؛ ` +
     `مدل پالایشی (آزمون‌نشده) سود امسالشان را ${signed(f.refinery.gap_pct, 0)} نسبت به روش عمومی برآورد می‌کند`]);
   const tops = (f.top || []).map(t => [esc(t.symbol || t.name || ""), `${num(t.weight_pct, 1)}٪`,
     t.change_pct == null ? "—" : signed(t.change_pct, 1),
-    t.fair_upside_pct == null ? '<span class="hint">ندارد</span>' : signed(t.fair_upside_pct, 0)]);
+    t.fair_upside_pct == null ? '<span class="hint">ندارد</span>' : signed(t.fair_upside_pct, 0),
+    t.fy_upside_pct == null ? '<span class="hint">ندارد</span>' : signed(t.fy_upside_pct, 0)]);
   $("outlookDetail").innerHTML =
     `<h3>${esc(f.symbol || "")} <span class="hint">${esc(f.name || "")}</span> ` +
     `<span class="badge warning"><span class="dot"></span>آزمون‌نشده</span></h3>` +
     table(["شاخص", "مقدار"], rows) +
     `<h3 style="margin-top:12px">بزرگ‌ترین سهام پرتفوی</h3>` +
-    table(["سهم", "وزن در سهام", "تغییر از گزارش", "فاصله تا ارزش بنیادی"], tops) +
+    table(["سهم", "وزن در سهام", "تغییر از گزارش", "فاصله تا ارزش بنیادی<br><span class=\"hint\">سود ۱۲ ماه گذشته</span>",
+           "فاصله تا ارزش بنیادی<br><span class=\"hint\">سود سال جاری</span>"], tops) +
     ((f.notes || []).length ? `<ul class="evidence" style="margin-top:8px">${f.notes.map(n => `<li>⚠ ${esc(n)}</li>`).join("")}</ul>` : "");
 }
 
