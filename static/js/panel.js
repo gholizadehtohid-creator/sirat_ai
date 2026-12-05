@@ -4369,7 +4369,27 @@ function fairCell(fv) {
   return `${num(fv.central, 0)} ریال <span class="hint">(${by} ${num(fv.central_multiple, 2)})</span> ` +
     `${signed(fv.upside_pct, 0)}` +
     ` <span class="hint">— بازه ${num(fv.low, 0)} تا ${num(fv.high, 0)}` +
-    `${fv.disagree ? "؛ P/E صنعت و خود سهم از هم دورند، مرکز قطعی نیست" : ""}؛ نشانه‌ی خرید نیست (E30 تا E33)</span>`;
+    `${fv.disagree ? "؛ P/E صنعت و خود سهم از هم دورند، مرکز قطعی نیست" : ""}</span>` +
+    peerReadingNote(fv);
+}
+
+// What E39 found of this very reading -- the gap to the peer group's median
+// trailing P/E -- worded as the owner approved on 2026-12-06: a warning when
+// the share is dearer than its peers, never a buy signal when it is cheaper.
+// The test ranked the next quarter (IC 0.13, every year 1400-1404), but the
+// cheapest fifth made 16%/yr against the index's 26%. Only the sector-centred
+// reading was tested; the others keep the E30-E33 line.
+function peerReadingNote(fv) {
+  if (fv.central_basis !== "sector" || fv.upside_pct == null) {
+    return ' <span class="hint">؛ نشانه‌ی خرید نیست (E30 تا E33)</span>';
+  }
+  if (fv.upside_pct < 0) {
+    return '<br><span class="down">⚠ گران‌تر از هم‌گروه‌ها</span> ' +
+      '<span class="hint">— در آزمون E39 (۱۴۰۰ تا ۱۴۰۴) هرچه سهمی از میانه‌ی هم‌گروه‌هایش ' +
+      'گران‌تر بود، در سه ماه بعد عقب‌تر ماند؛ بیشترِ این اثر در گران‌ترین یک‌پنجم بود.</span>';
+  }
+  return '<br><span class="hint">ارزان‌تر از هم‌گروه‌ها پیشنهاد خرید نیست: در آزمون E39 ' +
+    '(۱۴۰۰ تا ۱۴۰۴) ارزان‌ترین یک‌پنجم سالانه ۱۶٪ داد در برابر ۲۶٪ شاخص کل.</span>';
 }
 
 // What-ifs on the exchange-centre rate; the fit is weak and says so.
@@ -4587,7 +4607,10 @@ function renderOutlookDetail(r) {
   const record = '<p class="hint help-warn">این اعداد برای شناخت شرکت‌اند، نه انتخاب خرید: ' +
     'خرید ده نام بالای رتبه‌بندی بنیادی در ۱۴۰۰ تا ۱۴۰۵ سالانه حدود ۳۵٪ داد در برابر ۴۴٪ ' +
     'شاخص کل (E30، رد شد)؛ هیچ‌کدام از آزمون‌های E30 تا E33 از شاخص جلو نزد ' +
-    '(این ارقام بدون سود نقدی‌اند و فاصله را حدود ۳ تا ۴ واحد در سال بیشتر نشان می‌دهند).</p>';
+    '(این ارقام بدون سود نقدی‌اند و فاصله را حدود ۳ تا ۴ واحد در سال بیشتر نشان می‌دهند). ' +
+    'مقایسه با هم‌گروه‌ها (E39 و E40) نخستین آزمون انتخاب سهم بود که پذیرفته شد: ترتیب بازده ' +
+    'سه ماه بعد را بهتر از تصادف چید. ولی ارزان‌ترین یک‌پنجم آن هم از شاخص کل عقب ماند؛ پس ' +
+    '«گران‌تر از هم‌گروه‌ها» را هشدار بخوانید و «ارزان‌تر» را پیشنهاد خرید نخوانید.</p>';
 
   // The monthly activity report (ن-۳۰): newer than any statement.
   let monthlyHtml = "";
@@ -4631,8 +4654,12 @@ function renderOutlookDetail(r) {
 function renderOutlook(rep) {
   const rows = (rep.ranked || []).map(r => {
     const v = r.valuation || {}, g = r.growth || {};
+    // E40 (2026-12-06 wording): above 1 is a warning; below 1 is no buy.
     const vs = v.pe_vs_sector == null ? "—"
-      : `<span class="${v.pe_vs_sector < 1 ? "up" : "down"}">${num(v.pe_vs_sector, 2)}</span>` +
+      : `<span class="${v.pe_vs_sector < 1 ? "up" : "down"}" title="${v.pe_vs_sector < 1
+          ? "ارزان‌تر از گروه پیشنهاد خرید نیست: در آزمون E40 ارزان‌ترین یک‌پنجم سالانه ۲۱٫۵٪ داد در برابر ۲۶٪ شاخص کل"
+          : "گران‌تر از گروه: در آزمون E40 هرچه P/E آینده‌نگر از میانه‌ی گروه بالاتر بود، سه ماه بعد عقب‌تر ماند"}">` +
+        `${v.pe_vs_sector < 1 ? "" : "⚠ "}${num(v.pe_vs_sector, 2)}</span>` +
         ` <span class="hint">(میانه ${num(v.sector_pe_median, 1)})</span>`;
     return [`<strong>${esc(r.symbol)}</strong>`, esc(r.sector || ""),
       `${esc(r.latest.period_end)} (${r.latest.months}م${r.basis === "consolidated" ? "، تلفیقی" : ""})`,

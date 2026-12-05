@@ -200,9 +200,22 @@ def stock_text(o, events=None):
             fair = "ارزش خالص دارایی هر سهم: %s ریال (کف ارزش، نه هدف قیمت)" % fa(
                 fv["central"])
         else:
-            fair = ("ارزش مرجع با P/E صنعت: %s ریال (بازه %s تا %s) — نشانه‌ی خرید "
-                    "نیست؛ آزمون‌های بات نشان داد ارزانی به‌تنهایی بازده بهتر نداد.") % (
-                fa(fv["central"]), fa(fv.get("low")), fa(fv.get("high")))
+            by = {"sector": "P/E صنعت", "own": "P/E خود سهم",
+                  "market": "P/E بازار"}.get(fv.get("central_basis"), "P/E مرجع")
+            fair = "ارزش مرجع با %s: %s ریال (بازه %s تا %s)" % (
+                by, fa(fv["central"]), fa(fv.get("low")), fa(fv.get("high")))
+            # E39 tested the sector-centred reading (worded 2026-12-06): a
+            # warning when dearer than the peers, no buy signal when cheaper.
+            up = fv.get("upside_pct")
+            if fv.get("central_basis") == "sector" and up is not None and up < 0:
+                fair += (" — ⚠ گران‌تر از هم‌گروه‌ها: در آزمون بات (E39) چنین "
+                         "سهم‌هایی در سه ماه بعد عقب‌تر ماندند.")
+            elif fv.get("central_basis") == "sector" and up is not None:
+                fair += (" — ارزان‌تر از هم‌گروه‌ها، ولی نشانه‌ی خرید نیست: در "
+                         "آزمون بات (E39) ارزان‌ترین یک‌پنجم هم از شاخص کل عقب ماند.")
+            else:
+                fair += (" — نشانه‌ی خرید نیست؛ آزمون‌های بات نشان داد ارزانی "
+                         "به‌تنهایی بازده بهتر نداد.")
 
     hurdle = ""
     if h.get("required_growth_pct") is not None:
