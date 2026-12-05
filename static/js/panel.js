@@ -4540,7 +4540,7 @@ function renderOutlookDetail(r) {
     [(r.fair_value && r.fair_value.basis === "holding") ? "ارزش از روی پرتفوی (هلدینگ)"
       : "ارزش با ضریب‌های مرجع (روی سود ۱۲ ماهه)", fairCell(r.fair_value)],
     ["سناریوی دلار نیما (ماه‌های باقی‌مانده)", dollarCell(r.fx)],
-    ["P/E گذشته / آینده‌نگر", `${num(v.pe_ttm, 1)} / ${num(v.pe_forward, 1)}`],
+    ["P/E گذشته / آینده‌نگر", peRowCell(v, r.refinery)],
     ["P/E اعلامی بورس (TSETMC)", publishedPeCell({pe: v.pe_ttm, pe_published: v.pe_published})],
     ["بازده سود برآوردی", pctCell(v.earnings_yield_forward_pct)],
     ["رشد لازم برای توجیه قیمت (در برابر اخزا) / رشد فعلی",
@@ -5543,6 +5543,22 @@ async function loadRefineries() {
     banner("refineryStatus", "refineryStatusText", "is-error",
       `<strong>بارگذاری نشد.</strong> ${esc(err.message)}`);
   }
+}
+
+// The P/E row. For a refinery the forward P/E is shown twice (the owner,
+// 2026-12-05): the generic estimate carries the past twelve months' margin
+// -- 1405's first half, back on Platts -- into months priced under
+// resolution 81312, so the refinery model's P/E stands beside it in the
+// same row, untested, not instead. Its detail stays in refineryDetailHtml.
+function peRowCell(v, f) {
+  const base = `${num(v.pe_ttm, 1)} / ${num(v.pe_forward, 1)}`;
+  const pe = f && f.available && f.pe ? f.pe.fiscal_year : null;
+  if (pe == null) return base;
+  return `${base} <span class="hint">(روش عمومی)</span><br>` +
+    `آینده‌نگر با مدل پالایشی${f.fy ? " " + esc(String(f.fy).slice(0, 4)) : ""}: <strong>${num(pe, 1)}</strong> ` +
+    `<span class="badge warning"><span class="dot"></span>آزمون‌نشده</span>` +
+    `<br><span class="hint">روش عمومی حاشیه‌ی ۱۲ ماه گذشته را ادامه می‌دهد؛ مدل پالایشی قاعده‌ی قیمت‌گذاری امروز را ` +
+    `(جزئیات در بخش «مدل پالایشی» پایین همین صفحه).</span>`;
 }
 
 // The refinery model inside one refinery's detail (and nothing for any
