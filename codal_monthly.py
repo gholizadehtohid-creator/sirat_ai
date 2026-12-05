@@ -69,6 +69,34 @@ PAUSE_SECONDS = 60
 HISTORY_MONTHS = 15
 HISTORY_LIMIT = 300
 
+# ---- the refineries, back to 1400 (2026-12-06) -----------------------------
+# The refinery model (refinery.py, 2026-12-05) splits a refinery's margin
+# into the feed discount and the crack month by month, and it can only be
+# tested on years whose monthly reports are stored: on 2026-12-06 the six
+# refineries had 4 to 14 months each, and the fifteen-month history above
+# reaches no further than 1404. The owner approved item 5 of the refinery
+# proposal that day: their reports back to 1400, slowly, over several
+# nights, inside this step -- no schedule of its own.
+#
+# Two parts. The DEEP SEARCH pages through each company's ن-۳۰ letters
+# (twenty a page, newest first) into codal_letters until they reach
+# DEEP_FROM: about four pages a refinery, two dozen requests in all, once.
+# monthly_deep remembers the last page saved, so an unfinished search
+# resumes there the next night (letters published in between shift the
+# pages later, which re-reads a few and skips none), and a company that
+# reached DEEP_FROM, the end of its list or DEEP_MAX_PAGES is not asked
+# again. It runs before the due pass on its own pacer, which stops at the
+# third refusal instead of cooling off: a throttled search host costs the
+# night two dozen requests at most. Then the HISTORY takes these
+# companies' missing months back to DEEP_FROM ahead of every other
+# company's fifteen, under the history's own limit and pacer -- a night
+# downloads no more than it did, it only spends them here first.
+#
+# Which companies: refinery_rules.json's refineries that are listed
+# equities, the only ones whose model needs years of months.
+DEEP_FROM = (1400, 1)
+DEEP_MAX_PAGES = 8
+
 # ---- the history gets its turn (2026-11-23, the review) --------------------
 # It never ran. The due pass goes first, and it is always full -- 758
 # companies were due on 1405/09/02, two days after a month closed, against
@@ -177,6 +205,13 @@ def _ensure_tables():
         bytes        INTEGER,
         last_tried   TEXT
     );
+    CREATE TABLE IF NOT EXISTS monthly_deep (
+        ins_code     TEXT PRIMARY KEY,
+        searched_at  TEXT,
+        pages        INTEGER NOT NULL DEFAULT 0,
+        oldest       TEXT,
+        complete     INTEGER NOT NULL DEFAULT 0
+    );
     """)
     conn.commit()
     conn.close()
@@ -230,25 +265,28 @@ def _known():
     return have
 
 
-def history_due(months=HISTORY_MONTHS, today=None, have=None):
+def history_due(months=HISTORY_MONTHS, today=None, have=None, deep=()):
     """[(ins_code, [letter, ...])] of known letters for months not yet stored.
 
-    The window is the `months` closed months up to the last one. One letter
-    per company-month, the newest published (a correction wins); companies
-    with the most missing months first, so a run that stops early has
-    filled the emptiest histories -- but a company with no stored report at
-    all comes after every company that has one: nothing has shown its
-    reports can be read, and the ones Codal exports empty are all there
-    (2026-11-25). Nothing here asks codal.ir anything.
+    The window is the `months` closed months up to the last one; for the
+    companies in `deep` it reaches back to DEEP_FROM, and they come first.
+    One letter per company-month, the newest published (a correction
+    wins); then companies with the most missing months first, so a run
+    that stops early has filled the emptiest histories -- but a company
+    with no stored report at all comes after every company that has one:
+    nothing has shown its reports can be read, and the ones Codal exports
+    empty are all there (2026-11-25). Nothing here asks codal.ir anything.
     """
 
     if not months:
         return []
     _ensure_tables()
     have = have if have is not None else _known()
+    deep = {str(code) for code in deep or ()}
     last = last_closed_month(today)
     first = jalali.add_months(last[0], last[1], -(int(months) - 1))
     lo, hi = "%04d/%02d" % first, "%04d/%02d" % last
+    deep_lo = min(lo, "%04d/%02d" % DEEP_FROM)
 
     conn = fundamental_db._connect()
     stored = {(r[0], r[1][:7]) for r in conn.execute(
@@ -277,7 +315,8 @@ def history_due(months=HISTORY_MONTHS, today=None, have=None):
         if not period:
             continue
         month = "%04d/%02d" % period[:2]
-        if not lo <= month <= hi or (code, month) in stored:
+        start = deep_lo if code in deep else lo
+        if not start <= month <= hi or (code, month) in stored:
             continue
         wanted.setdefault(code, {}).setdefault(month, {
             "tracing_no": tracing, "symbol": symbol, "title": title,
@@ -285,7 +324,97 @@ def history_due(months=HISTORY_MONTHS, today=None, have=None):
     out = [(code, [by_month[m] for m in sorted(by_month, reverse=True)])
            for code, by_month in wanted.items()]
     read = {code for code, _month in stored}
-    out.sort(key=lambda pair: (pair[0] not in read, -len(pair[1]), pair[0]))
+    out.sort(key=lambda pair: (pair[0] not in deep, pair[0] not in read,
+                               -len(pair[1]), pair[0]))
+    return out
+
+
+def deep_targets(instruments=None):
+    """{ins_code: instrument} of the companies whose history runs back to
+    DEEP_FROM: refinery_rules.json's refineries that are listed equities."""
+
+    try:
+        import refinery
+        codes = {str(ref.get("ins_code"))
+                 for ref in refinery.load_rules().get("refineries") or ()}
+    except Exception:                                           # noqa: BLE001
+        # A rules file that does not read must not cost the evening its step.
+        return {}
+    if instruments is None:
+        instruments = database.load_instruments(equities_only=True)
+    return {str(inst["ins_code"]): inst for inst in instruments
+            if str(inst["ins_code"]) in codes}
+
+
+def _deep_state():
+    conn = fundamental_db._connect()
+    rows = {r[0]: (r[1] or 0, bool(r[2])) for r in conn.execute(
+        "SELECT ins_code, pages, complete FROM monthly_deep")}
+    conn.close()
+    return rows
+
+
+def _deep_save(code, pages, oldest, complete):
+    conn = fundamental_db._connect()
+    conn.execute("INSERT OR REPLACE INTO monthly_deep VALUES (?,?,?,?,?)",
+                 (str(code), _now(), pages, oldest, 1 if complete else 0))
+    conn.commit()
+    conn.close()
+
+
+def deep_search(client, targets, pace, verbose=True):
+    """Page each target's ن-۳۰ letters back to DEEP_FROM into codal_letters.
+
+    Starts at the page after the last one an earlier run saved, and skips a
+    company already complete. Returns {"searched", "letters", "complete"}.
+    """
+
+    import codal_sync
+
+    _ensure_tables()
+    want = "%04d/%02d" % DEEP_FROM
+    state = _deep_state()
+    out = {"searched": 0, "letters": 0, "complete": 0}
+    for code in sorted(targets):
+        pages, complete = state.get(code, (0, False))
+        if complete:
+            out["complete"] += 1
+            continue
+        symbol = codal_sync.codal_symbol(targets[code])
+        oldest, done = None, False
+        while not pace.stop and not done:
+            if pages >= DEEP_MAX_PAGES:
+                done = True
+                if verbose:
+                    print("monthly deep: %s still short of %s after %d pages "
+                          "-- left there" % (symbol, want, pages), flush=True)
+                break
+            letters, kind, _error = search(client, symbol, page=pages + 1)
+            pace(kind == codal.KIND_TRANSIENT)
+            out["searched"] += 1
+            if letters is None:
+                break                   # this page again, next run
+            pages += 1
+            if not letters:
+                done = True             # the end of its list
+                break
+            database.save_codal_letters(code, letters)
+            out["letters"] += len(letters)
+            months = ["%04d/%02d" % p[:2] for p in
+                      (monthly_reports.period_end_of(l.get("title") or "")
+                       for l in letters) if p]
+            if months:
+                oldest = min([oldest] + months) if oldest else min(months)
+            if oldest and oldest < want:
+                done = True
+        _deep_save(code, pages, oldest, done)
+        if done:
+            out["complete"] += 1
+        if pace.stop:
+            break
+    if verbose and out["searched"]:
+        print("monthly deep: %(searched)d searches, %(letters)d letters saved, "
+              "%(complete)d of the companies complete" % out, flush=True)
     return out
 
 
@@ -424,11 +553,12 @@ def _fetch_one(client, pace, code, letter, have, totals, small=None):
     return True
 
 
-def search(client, symbol):
-    """The company's newest ن-۳۰ letters, or a CodalResult error."""
+def search(client, symbol, page=1):
+    """One page (twenty, newest first) of the company's ن-۳۰ letters, or
+    (None, kind, error)."""
 
     params = dict(client.SEARCH_DEFAULTS)
-    params.update({"Symbol": symbol, "PageNumber": "1",
+    params.update({"Symbol": symbol, "PageNumber": str(int(page)),
                    "LetterCode": LETTER_CODE})
     try:
         payload = client._get(config.CODAL_SEARCH_URL, params=params).json()
@@ -526,8 +656,10 @@ class Pacer:
 
 
 def run(hours=None, per_company=2, limit=None, verbose=True, client=None,
-        history_months=HISTORY_MONTHS, history_limit=HISTORY_LIMIT):
-    """One paced pass over the companies that are due, then the history."""
+        history_months=HISTORY_MONTHS, history_limit=HISTORY_LIMIT, deep=None):
+    """The refineries' deep search, one paced pass over the companies that
+    are due, then the history. `deep`: {ins_code: instrument}, by default
+    deep_targets(); only while the history is on."""
 
     import codal_sync
 
@@ -544,7 +676,22 @@ def run(hours=None, per_company=2, limit=None, verbose=True, client=None,
     have = _known()
 
     history_on = bool(history_months and history_limit)
-    history_waiting = history_on and bool(history_due(history_months, have=have))
+    if not history_on:
+        deep = {}
+    elif deep is None:
+        deep = deep_targets()
+
+    totals = {"checked": 0, "stored": 0, "unreadable": 0, "failed": 0,
+              "cut_short": None, "left": 0}
+    # The refineries' older letters, before the due pass can use up the
+    # search host (DEEP_FROM). Its own pacer, which stops rather than waits.
+    if deep:
+        totals["deep"] = deep_search(
+            client, deep, Pacer("monthly deep", verbose, deadline=end,
+                                stop_after=3), verbose)
+
+    history_waiting = history_on and bool(history_due(history_months, have=have,
+                                                      deep=deep))
     # The due pass's share of the time, while history waits (DUE_SHARE).
     due_end = end
     if end and history_waiting:
@@ -553,8 +700,6 @@ def run(hours=None, per_company=2, limit=None, verbose=True, client=None,
     if verbose:
         print("monthly: %d companies due" % len(companies), flush=True)
 
-    totals = {"checked": 0, "stored": 0, "unreadable": 0, "failed": 0,
-              "cut_short": None, "left": 0}
     small = _SmallAnswers(have, totals, verbose)
     pace = Pacer("monthly", verbose, deadline=due_end)
     cut = []
@@ -606,7 +751,7 @@ def run(hours=None, per_company=2, limit=None, verbose=True, client=None,
     # ---- the history: known letters of missing months, no searches --------
     totals["history_stored"] = 0
     if history_on and not (end and time.time() > end):
-        due = history_due(history_months, have=have)
+        due = history_due(history_months, have=have, deep=deep)
         known = sum(len(v) for _c, v in due)
         if verbose:
             print("monthly history: %d company-months known and missing in %d "
@@ -737,11 +882,21 @@ def report():
         "SELECT substr(period_end,1,7), COUNT(DISTINCT ins_code) FROM monthly_reports "
         "GROUP BY 1 ORDER BY 1 DESC LIMIT 4").fetchall()
     failures = conn.execute("SELECT COUNT(*) FROM monthly_failures").fetchone()[0]
+    want = "%04d/%02d" % DEEP_FROM
+    deep = conn.execute("""
+        SELECT d.ins_code, d.oldest, d.complete,
+               (SELECT COUNT(DISTINCT substr(period_end, 1, 7)) FROM monthly_reports m
+                WHERE m.ins_code = d.ins_code AND m.period_end >= ?)
+        FROM monthly_deep d ORDER BY d.ins_code""", (want,)).fetchall()
     conn.close()
     print("monthly reports stored: %d, companies: %d, unreadable: %d"
           % (n, companies, failures))
     for month, count in newest:
         print("  %s  %d companies" % (month, count))
+    for code, oldest, complete, months in deep:
+        print("  deep %s: %d months since %s stored; letters known back to %s%s"
+              % (code, months, want, oldest or "-",
+                 "" if complete else " (search unfinished)"))
 
 
 def _single_instance(name="codal_monthly.lock"):

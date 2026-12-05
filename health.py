@@ -608,7 +608,8 @@ def history_facts():
     codal_monthly.history_due asks codal.ir nothing."""
 
     import codal_monthly
-    due = codal_monthly.history_due()
+    # The refineries' months back to 1400 are owed too (codal_monthly.DEEP_FROM).
+    due = codal_monthly.history_due(deep=codal_monthly.deep_targets())
     return sum(len(letters) for _code, letters in due), len(due)
 
 
