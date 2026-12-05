@@ -3357,13 +3357,233 @@
           }
         ]
       }
+    },
+    {
+      "seq": 30,
+      "experiment_id": "E39-trailing-peer-reading",
+      "appended_at": "2026-12-05T22:35:15.476667",
+      "prev_hash": "933938a2c3cfe3d1bdf210bbc85537855d6dff0b828f39a1fa1c8deaac644f95",
+      "entry_hash": "49e1c2821d628d754e2f4e8de0f765ee4ec24949798b58926dba3e0c6c7492f8",
+      "entry": {
+        "acceptance_criteria": "selection (E2, E6, E9, E11, E13, E19, E20, E26, E30-E33, E39, E40). On this window E30, E31, E32 and E33 already tested selection hypotheses; E37 and E38 computed no statistic; E39 and E40 are the fifth and sixth. Bonferroni over six at family alpha 0.05: 0.05/6 = 0.0083, rounded down to 0.008 for each of E39 and E40. the hypothesis is ACCEPTED when all four Stage 2 checks hold (stage_2_checks); otherwise NOT ACCEPTED. No other statistic can change it.",
+        "author": "Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن')",
+        "code_version": {
+          "code_hash": "93f1d8fe3840805195fa7858a6a78712b7c2c404e5f6a01a7976bdaecc5efdd1",
+          "strategy_version": "peer-reading-trailing-v1"
+        },
+        "config_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "dataset_fingerprint": "9c9acc70e5086aea",
+        "date": "2026-12-05T22:35:15.444760",
+        "expected_failure": "E30 ranked this window by forward earnings yield and its ranking did not beat the eligible names: cheapness in Tehran moved with the rial and the commodity cycle more than it reverted. | A low trailing P/E is mostly last year's profit growth not yet in the price, and the price catches up within the year whether or not the company is cheap. | Four and a half 12-month blocks cannot separate a modest IC from zero at 0.008.",
+        "experiment_id": "E39-trailing-peer-reading",
+        "final_verdict": {
+          "decided_by": "SIRAT-AI Research (E39-trailing-peer-reading script)",
+          "decision": "ARCHIVE",
+          "rationale": "ACCEPTED at Stage 2. The trailing peer reading on 2021-06..2026-08 (54 decisions): mean Spearman IC 0.1302 with the next 63 sessions' return, block-bootstrap p 0.00010 against alpha 0.008 (Bonferroni over six selection hypotheses on this window), halves 0.1062 / 0.1542, permutation percentile 100.0, 21-to-63 leg IC 0.0962. Results: backtest_output/E39_results.json. Recorded as evidence for the panel's reading, not a strategy: stages 3-6 were not run.",
+          "rejected_at_stage": null
+        },
+        "git_commit": "448d210c78f5d4347fcc00596985ef4798c15e18",
+        "git_dirty": true,
+        "hypothesis": "H1_trailing_reading: mean IC of the trailing gap > 0. One-sided.",
+        "preregistration_hash": "dd52aecf1e66be0d1d478e4f0a284a32eb0b72c54a33c068730453753d006687",
+        "registered_at": "2026-12-05T22:32:16.889450",
+        "reproducible": false,
+        "universe_snapshot": "UNAVAILABLE",
+        "validation_evidence": [
+          {
+            "checks": {
+              "missing_data": true,
+              "point_in_time": true,
+              "price_sanity": true,
+              "survivorship": true,
+              "universe_valid": true
+            },
+            "detail": {
+              "blocked_future_reads": 29948,
+              "decisions": 54,
+              "decisions_skipped_market_shut": [
+                "2025-06-18",
+                "2026-04-04",
+                "2026-05-04"
+              ],
+              "decisions_with_ic_share": {
+                "forward": 1.0,
+                "trailing": 1.0
+              },
+              "dropped_out_of_bounds": 0,
+              "last_exit": "2026-06-06",
+              "median_companies_read": 492.0,
+              "median_groups_with_median": {
+                "forward": 22.0,
+                "trailing": 22.0
+              },
+              "median_names": {
+                "forward": 210.0,
+                "trailing": 211.5
+              },
+              "name_periods": 15365,
+              "no_exit_mark": 0
+            },
+            "recorded_at": "2026-12-05T22:35:15.406475",
+            "stage": 1,
+            "stage_name": "DATA INTEGRITY",
+            "status": "PASS"
+          },
+          {
+            "checks": {
+              "factor_decay": true,
+              "ic": true,
+              "random_baseline": true,
+              "rank_correlation": true
+            },
+            "detail": {
+              "alpha": 0.008,
+              "block_decisions": 12,
+              "ci95": [
+                0.0942,
+                0.1642
+              ],
+              "decisions": 54,
+              "decisions_with_ic": 54,
+              "first_half_mean_ic": 0.1062,
+              "ic_positive_share": 0.963,
+              "late_leg_mean_ic_21_to_63": 0.0962,
+              "mean_ic": 0.1302,
+              "median_names": 211.5,
+              "p_one_sided": 0.0001,
+              "permutation": {
+                "draws": 1000,
+                "null_p99": 0.0279,
+                "percentile": 100.0
+              },
+              "resamples": 10000,
+              "second_half_mean_ic": 0.1542,
+              "seed": 20261205
+            },
+            "recorded_at": "2026-12-05T22:35:15.429586",
+            "stage": 2,
+            "stage_name": "ECONOMIC SIGNAL VALIDATION",
+            "status": "PASS"
+          }
+        ]
+      }
+    },
+    {
+      "seq": 31,
+      "experiment_id": "E40-forward-peer-reading",
+      "appended_at": "2026-12-05T22:35:17.868050",
+      "prev_hash": "49e1c2821d628d754e2f4e8de0f765ee4ec24949798b58926dba3e0c6c7492f8",
+      "entry_hash": "ac64c4d90e63e015a6b4cb7e5393e5e2f1e591db193c1e5b9e8665d2ac3a05db",
+      "entry": {
+        "acceptance_criteria": "selection (E2, E6, E9, E11, E13, E19, E20, E26, E30-E33, E39, E40). On this window E30, E31, E32 and E33 already tested selection hypotheses; E37 and E38 computed no statistic; E39 and E40 are the fifth and sixth. Bonferroni over six at family alpha 0.05: 0.05/6 = 0.0083, rounded down to 0.008 for each of E39 and E40. the hypothesis is ACCEPTED when all four Stage 2 checks hold (stage_2_checks); otherwise NOT ACCEPTED. No other statistic can change it.",
+        "author": "Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن')",
+        "code_version": {
+          "code_hash": "93f1d8fe3840805195fa7858a6a78712b7c2c404e5f6a01a7976bdaecc5efdd1",
+          "strategy_version": "peer-reading-forward-v1"
+        },
+        "config_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "dataset_fingerprint": "9c9acc70e5086aea",
+        "date": "2026-12-05T22:35:17.837652",
+        "expected_failure": "E30 ranked this window by forward earnings yield and its ranking did not beat the eligible names: cheapness in Tehran moved with the rial and the commodity cycle more than it reverted. | The gap is dominated by the estimate's error: a high forward gap more often marks an estimate too high than a share too cheap. | Four and a half 12-month blocks cannot separate a modest IC from zero at 0.008.",
+        "experiment_id": "E40-forward-peer-reading",
+        "final_verdict": {
+          "decided_by": "SIRAT-AI Research (E40-forward-peer-reading script)",
+          "decision": "ARCHIVE",
+          "rationale": "ACCEPTED at Stage 2. The forward peer reading on 2021-06..2026-08 (54 decisions): mean Spearman IC 0.1382 with the next 63 sessions' return, block-bootstrap p 0.00010 against alpha 0.008 (Bonferroni over six selection hypotheses on this window), halves 0.1235 / 0.1528, permutation percentile 100.0, 21-to-63 leg IC 0.0972. Results: backtest_output/E40_results.json. Recorded as evidence for the panel's reading, not a strategy: stages 3-6 were not run.",
+          "rejected_at_stage": null
+        },
+        "git_commit": "448d210c78f5d4347fcc00596985ef4798c15e18",
+        "git_dirty": true,
+        "hypothesis": "H1_forward_reading: mean IC of the forward gap > 0. One-sided.",
+        "preregistration_hash": "d2c676ceb06f23cf49bdad018f7d3e136609c2df8098fb4370cd6b39fac982f0",
+        "registered_at": "2026-12-05T22:32:17.693352",
+        "reproducible": false,
+        "universe_snapshot": "UNAVAILABLE",
+        "validation_evidence": [
+          {
+            "checks": {
+              "missing_data": true,
+              "point_in_time": true,
+              "price_sanity": true,
+              "survivorship": true,
+              "universe_valid": true
+            },
+            "detail": {
+              "blocked_future_reads": 29948,
+              "decisions": 54,
+              "decisions_skipped_market_shut": [
+                "2025-06-18",
+                "2026-04-04",
+                "2026-05-04"
+              ],
+              "decisions_with_ic_share": {
+                "forward": 1.0,
+                "trailing": 1.0
+              },
+              "dropped_out_of_bounds": 0,
+              "last_exit": "2026-06-06",
+              "median_companies_read": 492.0,
+              "median_groups_with_median": {
+                "forward": 22.0,
+                "trailing": 22.0
+              },
+              "median_names": {
+                "forward": 210.0,
+                "trailing": 211.5
+              },
+              "name_periods": 15365,
+              "no_exit_mark": 0
+            },
+            "recorded_at": "2026-12-05T22:35:17.801308",
+            "stage": 1,
+            "stage_name": "DATA INTEGRITY",
+            "status": "PASS"
+          },
+          {
+            "checks": {
+              "factor_decay": true,
+              "ic": true,
+              "random_baseline": true,
+              "rank_correlation": true
+            },
+            "detail": {
+              "alpha": 0.008,
+              "block_decisions": 12,
+              "ci95": [
+                0.1004,
+                0.1732
+              ],
+              "decisions": 54,
+              "decisions_with_ic": 54,
+              "first_half_mean_ic": 0.1235,
+              "ic_positive_share": 0.944,
+              "late_leg_mean_ic_21_to_63": 0.0972,
+              "mean_ic": 0.1382,
+              "median_names": 210.0,
+              "p_one_sided": 0.0001,
+              "permutation": {
+                "draws": 1000,
+                "null_p99": 0.0279,
+                "percentile": 100.0
+              },
+              "resamples": 10000,
+              "second_half_mean_ic": 0.1528,
+              "seed": 20261205
+            },
+            "recorded_at": "2026-12-05T22:35:17.822447",
+            "stage": 2,
+            "stage_name": "ECONOMIC SIGNAL VALIDATION",
+            "status": "PASS"
+          }
+        ]
+      }
     }
   ],
   "chain": {
-    "entries": 29,
+    "entries": 31,
     "intact": true,
-    "head": "933938a2c3cfe3d1bdf210bbc85537855d6dff0b828f39a1fa1c8deaac644f95",
+    "head": "ac64c4d90e63e015a6b4cb7e5393e5e2f1e591db193c1e5b9e8665d2ac3a05db",
     "note": "every entry hashes to its recorded value and every link matches"
   },
-  "exported_at": "2026-12-05T22:27:59.089400"
+  "exported_at": "2026-12-05T22:36:45.838527"
 }

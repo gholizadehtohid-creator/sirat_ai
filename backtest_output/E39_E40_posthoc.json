@@ -1,0 +1,68 @@
+{
+ "exploratory": true,
+ "note": "run after E39/E40's decisions; diagnostics only",
+ "run_at": "2026-12-05T22:44:26",
+ "values": "[mean IC over decisions, decisions with an IC]",
+ "readings": {
+  "trailing": {
+   "total_return_ic (reproduces the test)": [
+    0.1302,
+    54
+   ],
+   "capital_only_return_ic (no dividends)": [
+    0.1209,
+    54
+   ],
+   "gap_vs_past_63_ic": [
+    0.0464,
+    54
+   ],
+   "past_63_vs_future_ic (reversal alone)": [
+    0.0658,
+    54
+   ],
+   "partial_ic_given_past_return": [
+    0.1232,
+    54
+   ],
+   "ic_pe_le_60": [
+    0.1143,
+    54
+   ],
+   "ic_without_most_expensive_fifth": [
+    0.0633,
+    54
+   ]
+  },
+  "forward": {
+   "total_return_ic (reproduces the test)": [
+    0.1382,
+    54
+   ],
+   "capital_only_return_ic (no dividends)": [
+    0.1302,
+    54
+   ],
+   "gap_vs_past_63_ic": [
+    0.0672,
+    54
+   ],
+   "past_63_vs_future_ic (reversal alone)": [
+    0.068,
+    54
+   ],
+   "partial_ic_given_past_return": [
+    0.1304,
+    54
+   ],
+   "ic_pe_le_60": [
+    0.123,
+    54
+   ],
+   "ic_without_most_expensive_fifth": [
+    0.076,
+    54
+   ]
+  }
+ }
+}

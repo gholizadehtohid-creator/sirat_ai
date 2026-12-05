@@ -7,10 +7,10 @@ breaks every link after it and `ledger.verify()` names the first entry that fail
 
 | | |
 |---|---|
-| entries | 29 |
+| entries | 31 |
 | chain intact | **True** |
-| head | `933938a2c3cfe3d1bdf210bbc85537855d6dff0b828f39a1fa1c8deaac644f95` |
-| exported | 2026-12-05T22:27:59 |
+| head | `ac64c4d90e63e015a6b4cb7e5393e5e2f1e591db193c1e5b9e8665d2ac3a05db` |
+| exported | 2026-12-05T22:36:45 |
 
 ---
 
@@ -47,6 +47,8 @@ breaks every link after it and `ledger.verify()` names the first entry that fail
 | 27 | `E36-allocation-15y` | **ARCHIVE** | — | no | Claude, at the owner's request of 2026-11-24 (15-year window, coin before gold funds, lease bonds before bills, 12-month blocks -- all four chosen by the owner) |
 | 28 | `E37-trailing-peer-reading` | **REJECT** | 1 | no | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
 | 29 | `E38-forward-peer-reading` | **REJECT** | 1 | no | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
+| 30 | `E39-trailing-peer-reading` | **ARCHIVE** | — | no | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
+| 31 | `E40-forward-peer-reading` | **ARCHIVE** | — | no | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
 
 ---
 
@@ -56,17 +58,19 @@ Every number here is recomputed from the record and the result files on each exp
 
 | | |
 |---|---|
-| experiments in the record | 29 |
-| trials counted (N) | 26 |
+| experiments in the record | 31 |
+| trials counted (N) | 28 |
 | not counted | E34: stopped at Stage 1 on a data-layer defect before any return existed (successor E35); E37: stopped at Stage 1 by its own point-in-time check, written the wrong way round, before any IC or return existed (successor E39); E38: stopped at Stage 1 by its own point-in-time check, written the wrong way round, before any IC or return existed (successor E40) |
-| expected best standardised Sharpe of N skill-less tries | 2.01 |
-| ... per year on 5.3 / 9 / 15 years | 0.88 / 0.67 / 0.52 |
+| expected best standardised Sharpe of N skill-less tries | 2.04 |
+| ... per year on 5.3 / 9 / 15 years | 0.89 / 0.68 / 0.53 |
 | a new positive needs | t > 3 or DSR > 0.95, not p < 0.05 |
 
-### Reading A — every hypothesis one family (Holm at 0.05, m = 32)
+### Reading A — every hypothesis one family (Holm at 0.05, m = 34)
 
 | hypothesis | p | threshold | survives |
 |---|---|---|---|
+| E39 H1_trailing_reading | 0.00010 | 0.001471 | **yes** |
+| E40 H1_forward_reading | 0.00010 | 0.001515 | **yes** |
 | E28 H2_gold_alone | 0.00025 | 0.001563 | **yes** |
 | E27 H1_passive | 0.00727 | 0.001613 | no |
 | E28 H1_gold_as_defence | 0.01467 | 0.001667 | no |
@@ -102,6 +106,8 @@ Hypotheses with no p-value in a result file count in m and never survive.
 | E36 H1_gold_vs_fixed_income | 0.09279 | Holm at 0.05 over H1-H3, 12-month blocks | no |
 | E36 H2_equity_vs_fixed_income | 0.08569 | Holm at 0.05 over H1-H3, 12-month blocks | no |
 | E36 H3_three_part_vs_gold | 0.21988 | Holm at 0.05 over H1-H3, 12-month blocks | no |
+| E39 H1_trailing_reading | 0.00010 | Bonferroni over six selection tests on 2021-2026 (0.008), 12-decision blocks | **yes** |
+| E40 H1_forward_reading | 0.00010 | Bonferroni over six selection tests on 2021-2026 (0.008), 12-decision blocks | **yes** |
 
 ### Reading C — families declared 2026-11-24
 
@@ -124,10 +130,12 @@ Prospective for E35 onward; post hoc for everything earlier (the boundaries were
 | E1 (no p stated) | — | — | no |
 | E4 (no p stated) | — | — | no |
 
-**selection** — which stock: baskets, fundamental and price rules (E2, E6, E9, E11, E13, E19, E20, E26, E30-E33, E37, E38)
+**selection** — which stock: baskets, fundamental and price rules (E2, E6, E9, E11, E13, E19, E20, E26, E30-E33, E39, E40)
 
 | hypothesis | p | threshold | survives |
 |---|---|---|---|
+| E39 H1_trailing_reading | 0.00010 | 0.003571 | **yes** |
+| E40 H1_forward_reading | 0.00010 | 0.003846 | **yes** |
 | E30 H1 | 0.24140 | 0.004167 | no |
 | E32 H1 | 0.24440 | 0.004545 | no |
 | E31 H1 | 0.25880 | 0.005 | no |
@@ -159,14 +167,14 @@ Prospective for E35 onward; post hoc for everything earlier (the boundaries were
 | E24 (no p stated) | — | — | no |
 | E25 (no p stated) | — | — | no |
 
-### Deflated Sharpe ratio at N = 26
+### Deflated Sharpe ratio at N = 28
 
 | result | SR per period | obs | basis | PSR vs 0 | DSR | > 0.95 |
 |---|---|---|---|---|---|---|
-| E27 H1 passive equity vs 20% fund | 0.1874 | 170 | t / sqrt(blocks), 20-session blocks | 0.9921 | 0.6647 | no |
-| E28 H2 gold alone vs 20% fund | 0.3315 | 110 | t / sqrt(blocks), 20-session blocks | 0.9996 | 0.9219 | no |
-| E35 70/30 equity/gold vs real bills | 0.2704 | 106 | monthly | 0.9968 | 0.7743 | no |
-| E35 equity vs real bills | 0.2042 | 106 | monthly | 0.9808 | 0.5348 | no |
+| E27 H1 passive equity vs 20% fund | 0.1874 | 170 | t / sqrt(blocks), 20-session blocks | 0.9921 | 0.6534 | no |
+| E28 H2 gold alone vs 20% fund | 0.3315 | 110 | t / sqrt(blocks), 20-session blocks | 0.9996 | 0.9174 | no |
+| E35 70/30 equity/gold vs real bills | 0.2704 | 106 | monthly | 0.9968 | 0.765 | no |
+| E35 equity vs real bills | 0.2042 | 106 | monthly | 0.9808 | 0.5226 | no |
 
 Normal returns assumed (skew 0, kurtosis 3) where the result file does not store the series; fat tails lower the DSR.
 
@@ -186,18 +194,18 @@ Normal returns assumed (skew 0, kurtosis 3) where the result file does not store
 | 2018 | 4 — E27, E28, E35, E36 |
 | 2019 | 4 — E27, E28, E35, E36 |
 | 2020 | 4 — E27, E28, E35, E36 |
-| 2021 | 7 — E27, E28, E30, E31, E32, E35, E36 |
-| 2022 | 7 — E27, E28, E30, E31, E32, E35, E36 |
-| 2023 | 9 — E19, E27, E28, E30, E31, E32, E33, E35, E36 |
-| 2024 | 11 — E19, E21, E26, E27, E28, E30, E31, E32, E33, E35, E36 |
-| 2025 | 10 — E21, E26, E27, E28, E30, E31, E32, E33, E35, E36 |
-| 2026 | 10 — E21, E26, E27, E28, E30, E31, E32, E33, E35, E36 |
+| 2021 | 9 — E27, E28, E30, E31, E32, E35, E36, E39, E40 |
+| 2022 | 9 — E27, E28, E30, E31, E32, E35, E36, E39, E40 |
+| 2023 | 11 — E19, E27, E28, E30, E31, E32, E33, E35, E36, E39, E40 |
+| 2024 | 13 — E19, E21, E26, E27, E28, E30, E31, E32, E33, E35, E36, E39, E40 |
+| 2025 | 12 — E21, E26, E27, E28, E30, E31, E32, E33, E35, E36, E39, E40 |
+| 2026 | 12 — E21, E26, E27, E28, E30, E31, E32, E33, E35, E36, E39, E40 |
 
 | window | years | trials recorded / upper bound | next trial's luck hurdle (annual Sharpe) | max trials | exhausted |
 |---|---|---|---|---|---|
-| selection 2021-06..2026-08 | 5.2 | 11 / 26 | 0.89 | 50 | no |
-| allocation 2017-10..2026-07 | 8.8 | 11 / 26 | 0.68 | 382 | no |
-| full 2009..2026-08 | 17.6 | 11 / 26 | 0.48 | 10000 | no |
+| selection 2021-06..2026-08 | 5.2 | 13 / 28 | 0.90 | 50 | no |
+| allocation 2017-10..2026-07 | 8.8 | 13 / 28 | 0.69 | 382 | no |
+| full 2009..2026-08 | 17.6 | 13 / 28 | 0.49 | 10000 | no |
 
 Windows recorded by the Manager only: Phase 1's replays and E20/E22/E24/E25 recorded none, so the per-year counts are a lower bound; the stop rule uses every trial as the upper bound.
 
@@ -1067,6 +1075,62 @@ SUCCESSOR PATH, in the order that unblocks the most for the least work:
 | Stage | Status | Checks |
 |---|---|---|
 | 1 DATA INTEGRITY | **FAIL** | failed: point_in_time |
+
+---
+
+## 30. `E39-trailing-peer-reading`
+
+> H1_trailing_reading: mean IC of the trailing gap > 0. One-sided.
+
+| Field | Value |
+|---|---|
+| date | 2026-12-05T22:35:15 |
+| author | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
+| strategy version | peer-reading-trailing-v1 |
+| code hash | `93f1d8fe3840805195fa7858` |
+| git commit | `448d210c78f5d4347fcc0059` |
+| config hash | `44136fa355b3678a1146ad16` |
+| dataset fingerprint | `9c9acc70e5086aea` |
+| universe snapshot | `UNAVAILABLE` |
+| preregistration hash | `dd52aecf1e66be0d1d478e4f` |
+| reproducible | False |
+| **verdict** | **ARCHIVE** |
+| entry hash | `49e1c2821d628d754e2f4e8d` |
+
+**Rationale.** ACCEPTED at Stage 2. The trailing peer reading on 2021-06..2026-08 (54 decisions): mean Spearman IC 0.1302 with the next 63 sessions' return, block-bootstrap p 0.00010 against alpha 0.008 (Bonferroni over six selection hypotheses on this window), halves 0.1062 / 0.1542, permutation percentile 100.0, 21-to-63 leg IC 0.0962. Results: backtest_output/E39_results.json. Recorded as evidence for the panel's reading, not a strategy: stages 3-6 were not run.
+
+| Stage | Status | Checks |
+|---|---|---|
+| 1 DATA INTEGRITY | **PASS** | all 5 passed |
+| 2 ECONOMIC SIGNAL VALIDATION | **PASS** | all 4 passed |
+
+---
+
+## 31. `E40-forward-peer-reading`
+
+> H1_forward_reading: mean IC of the forward gap > 0. One-sided.
+
+| Field | Value |
+|---|---|
+| date | 2026-12-05T22:35:17 |
+| author | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
+| strategy version | peer-reading-forward-v1 |
+| code hash | `93f1d8fe3840805195fa7858` |
+| git commit | `448d210c78f5d4347fcc0059` |
+| config hash | `44136fa355b3678a1146ad16` |
+| dataset fingerprint | `9c9acc70e5086aea` |
+| universe snapshot | `UNAVAILABLE` |
+| preregistration hash | `d2c676ceb06f23cf49bdad01` |
+| reproducible | False |
+| **verdict** | **ARCHIVE** |
+| entry hash | `ac64c4d90e63e015a6b4cb7e` |
+
+**Rationale.** ACCEPTED at Stage 2. The forward peer reading on 2021-06..2026-08 (54 decisions): mean Spearman IC 0.1382 with the next 63 sessions' return, block-bootstrap p 0.00010 against alpha 0.008 (Bonferroni over six selection hypotheses on this window), halves 0.1235 / 0.1528, permutation percentile 100.0, 21-to-63 leg IC 0.0972. Results: backtest_output/E40_results.json. Recorded as evidence for the panel's reading, not a strategy: stages 3-6 were not run.
+
+| Stage | Status | Checks |
+|---|---|---|
+| 1 DATA INTEGRITY | **PASS** | all 5 passed |
+| 2 ECONOMIC SIGNAL VALIDATION | **PASS** | all 4 passed |
 
 ---
 
