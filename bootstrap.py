@@ -1282,6 +1282,7 @@ def _fetch_planned(report, planned, force, only):
     _outlook_inputs()
     _outlook_forward_log()
     _refinery_forward_log()
+    _fund_report()
 
     return results
 
@@ -1374,6 +1375,27 @@ def _refinery_forward_log():
         _note(refinery_forward_log.log_once(verbose=False))
     except Exception as exc:                                    # noqa: BLE001
         _note("refinery forward log failed to run: %s: %s"
+              % (type(exc).__name__, str(exc)[:160]))
+
+
+def _fund_report():
+    """Build today's fund and holding report, once per Tehran date.
+
+    fund_analysis.daily() (2026-12-05): each fund's NAV and bars from
+    TSETMC (two market-wide requests and the bars of new series), then the
+    report read from the stored portfolios, its page and PDF under
+    reports/funds/, and its entry in backtest_output/fund_forward_log.jsonl.
+    The portfolios themselves come from Codal on the campaign's pace
+    (codal_backfill._funds_due), never from here. Refuses before 13:00 and
+    once today is built; a message instead of an exception.
+    """
+
+    try:
+        import fund_analysis
+
+        _note(fund_analysis.daily(verbose=False))
+    except Exception as exc:                                    # noqa: BLE001
+        _note("fund report failed to run: %s: %s"
               % (type(exc).__name__, str(exc)[:160]))
 
 

@@ -4353,6 +4353,18 @@ function fairCell(fv) {
     return `${num(fv.central, 0)} ریال <span class="hint">(ارزش خالص دارایی هر سهم${fv.floor ? "؛ کف، غیربورسی‌ها به بهای تمام‌شده" : ""})</span>` +
       (fv.price_to_value == null ? "" : ` — قیمت ${num(fv.price_to_value * 100, 0)}٪ آن است`);
   }
+  if (fv.basis === "holding") {
+    // A holding by value: its portfolio, each listed holding at the bot's
+    // fundamental value (fundamental_outlook.holding_fair_value).
+    const pe = fv.pe_reference;
+    return `${num(fv.central, 0)} ریال <span class="hint">(پرتفوی با ارزش بنیادی هر سهم آن؛ ` +
+      `${num(fv.covered_pct, 0)}٪ پرتفوی بورسی پوشش داشت)</span> ${signed(fv.upside_pct, 0)}` +
+      ` <span class="hint">— بازه ${num(fv.low, 0)} تا ${num(fv.high, 0)}` +
+      (fv.today_per_share ? `؛ NAV امروز ${num(fv.today_per_share, 0)}` : "") +
+      (fv.floor ? "؛ غیربورسی‌ها به بهای تمام‌شده (کف)" : "") +
+      (pe && pe.central ? `؛ با P/E مرجع ${num(pe.central, 0)} (برای هلدینگ معنادار نیست)` : "") +
+      "؛ آزمون‌نشده، نشانه‌ی خرید نیست</span>";
+  }
   const by = {sector: "P/E صنعت", own: "P/E خود سهم", market: "P/E بازار"}[fv.central_basis] || "";
   return `${num(fv.central, 0)} ریال <span class="hint">(${by} ${num(fv.central_multiple, 2)})</span> ` +
     `${signed(fv.upside_pct, 0)}` +
@@ -4508,6 +4520,7 @@ function profileRows(p) {
 }
 
 function renderOutlookDetail(r) {
+  if (r && r.kind === "fund") return renderFundDetail(r);
   const v = r.valuation || {}, g = r.growth || {}, mg = r.margins || {};
   const c = r.cash || {}, b = r.balance || {}, l = r.latest || {};
   const rows = [
@@ -4524,7 +4537,8 @@ function renderOutlookDetail(r) {
       `${num((r.ttm || {}).eps, 0)} / ${num((r.forward || {}).eps, 0)} ریال`],
     // Measured on the method's own past estimates (outlook_calibration.py).
     ["بازه‌ی محتمل سود هر سهم (نیمی از برآوردهای مشابه گذشته)", rangeCell((r.forward || {}).range)],
-    ["ارزش با ضریب‌های مرجع (روی سود ۱۲ ماهه)", fairCell(r.fair_value)],
+    [(r.fair_value && r.fair_value.basis === "holding") ? "ارزش از روی پرتفوی (هلدینگ)"
+      : "ارزش با ضریب‌های مرجع (روی سود ۱۲ ماهه)", fairCell(r.fair_value)],
     ["سناریوی دلار نیما (ماه‌های باقی‌مانده)", dollarCell(r.fx)],
     ["P/E گذشته / آینده‌نگر", `${num(v.pe_ttm, 1)} / ${num(v.pe_forward, 1)}`],
     ["P/E اعلامی بورس (TSETMC)", publishedPeCell({pe: v.pe_ttm, pe_published: v.pe_published})],
@@ -4710,6 +4724,150 @@ async function loadOutlook(force = false) {
   } finally {
     if (btn) btn.disabled = false;
   }
+}
+
+/* ---------- funds and holdings, read through what they hold (2026-12-05) ----------
+   fund_analysis.py: each fund's monthly Codal portfolio, every held share at
+   today's price and at the bot's fundamental value; a leveraged fund's
+   exposure measured on its own past prices. Built once a day after the
+   close; untested, logged forward (FUND-FORWARD-v1). */
+const FUND_MIX = { funds: "صندوق", bonds: "اوراق", deposits: "سپرده و نقد",
+                   commodity: "کالایی", derivatives: "مشتقه" };
+
+function fundExposureCell(ex) {
+  ex = ex || {};
+  if (ex.method === "unmeasured") return '<span class="hint">اندازه‌گیری نشد</span>';
+  if (ex.value == null) return "—";
+  return num(ex.value, 2) + (ex.method === "measured"
+    ? ` <span class="hint">(اندازه‌گیری‌شده، R² ${num(ex.r2, 2)})</span>`
+    : ' <span class="hint">(سهم سهام)</span>');
+}
+
+function fundTops(f, n = 4) {
+  return (f.top || []).slice(0, n).map(t =>
+    `${esc(t.symbol || t.name || "")} ${num(t.weight_pct, 0)}٪`).join("، ");
+}
+
+function fundRow(f) {
+  const sc = f.stock_change_pct || {}, fw = f.forward_nav || {};
+  // Already HTML: the refinery line carries a signed() span.
+  const notes = (f.notes || []).map(esc);
+  if (f.refinery) notes.unshift(`پالایشگاه‌ها ${num(f.refinery.share_pct, 0)}٪ سهام صندوق‌اند؛ ` +
+    `مدل پالایشی (آزمون‌نشده) سود امسالشان را ${signed(f.refinery.gap_pct, 0)} نسبت به روش عمومی برآورد می‌کند`);
+  return [
+    `<strong>${esc(f.symbol)}</strong> <span class="hint">${esc(f.category_fa || "")}</span>` +
+      (notes.length ? `<span class="hint" style="display:block;max-width:240px;white-space:normal">⚠ ${notes.join("<br>⚠ ")}</span>` : ""),
+    `${num(f.price, 0)}<br><span class="hint">NAV ${num(f.nav, 0)}</span>`,
+    f.bubble_pct == null ? "—" : signed(f.bubble_pct, 1),
+    `${num(f.stock_weight_pct, 0)}٪ <span class="hint">(${esc(f.period_end || "")})</span>`,
+    sc.central == null ? "—" : `${signed(sc.central, 0)} <span class="hint">(${signed(sc.low, 0)} تا ${signed(sc.high, 0)})</span>`,
+    fundExposureCell(f.exposure),
+    fw.central == null ? "—" : `<strong>${num(fw.central, 0)}</strong> <span class="hint">(${signed(f.nav_change_pct, 0)})</span>`,
+    f.upside_pct == null ? (f.price_suspect ? '<span class="hint">قیمت/NAV مشکوک</span>' : "—") : signed(f.upside_pct, 0),
+    f.covered_pct == null ? "—" : `${num(f.covered_pct, 0)}٪`,
+    `<span class="hint">${fundTops(f)}</span>`];
+}
+
+function renderFunds(rep) {
+  const funds = rep.funds || [], hold = rep.holdings || [], c = rep.counts || {};
+  const fetch = rep.fetch || {};
+  const waiting = rep.waiting || [];
+  banner("fundsStatus", "fundsStatusText", funds.length || hold.length ? "is-live" : "is-warn",
+    `گزارش ${esc(rep.date_jalali || rep.date || "")}: ${num(c.read || 0, 0)} صندوق از ${num(c.targets || 0, 0)} ` +
+    `خوانده شد (${num(c.with_forward || 0, 0)} با NAV آینده‌نگر)، ${num(hold.length, 0)} هلدینگ و شرکت سرمایه‌گذاری.` +
+    (fetch.targets ? ` پرتفوی ماهانه‌ی ${num(fetch.with_portfolio || 0, 0)} صندوق در دست است؛ ` +
+      `${num(fetch.due || 0, 0)} صندوق در صف خواندن از کدال (ماه ${esc(fetch.expected_period || "")}).` : ""));
+  $("fundsPdfLink").classList.toggle("hidden", !rep.pdf);
+  $("fundsTable").innerHTML = funds.length ? table(
+    ["صندوق", "قیمت / NAV", "حباب", "سهم سهام", "تغییر بنیادی سهام", "ضریب حرکت",
+     "NAV آینده‌نگر", "نسبت به قیمت", "پوشش", "بزرگ‌ترین‌ها"],
+    funds.map(fundRow))
+    : '<div class="empty">هنوز پرتفوی هیچ صندوقی از کدال گرفته نشده است.</div>';
+  // A hundred-odd companies: the first ones (cheapest against their forward
+  // value) in view, the rest folded.
+  const holdHead = ["نماد", "نوع", "قیمت", "NAV امروز", "P/NAV", "ارزش آینده‌نگر", "نسبت به قیمت",
+                    "پوشش", "غیربورسی", "پرتفوی"];
+  // Investment companies trade below NAV as a rule, but at half of it or
+  // less the gap is more often the data's (a share count before a capital
+  // increase, a portfolio read short) than the market's.
+  const holdRow = h => [`<strong>${esc(h.symbol)}</strong>`, `<span class="hint">${esc(h.kind_fa)}</span>`,
+      num(h.price, 0), num(h.nav_today, 0),
+      num(h.price_to_nav, 2) + (h.price_to_nav != null && h.price_to_nav < 0.5
+        ? ' <span class="hint" title="فاصله‌ای به این بزرگی بیشتر از خطای داده است (تعداد سهام پیش از افزایش سرمایه، پرتفوی ناقص) تا از بازار؛ پیش از هر برداشتی صورت پرتفوی را ببینید">⚠ بررسی شود</span>' : ""),
+      num(h.forward, 0),
+      signed(h.upside_pct, 0), h.covered_pct == null ? "—" : `${num(h.covered_pct, 0)}٪`,
+      h.unlisted_share_pct == null ? "—" : `${num(h.unlisted_share_pct, 0)}٪`,
+      `<span class="hint">${esc(h.period_end || "")}</span>`];
+  const SHOWN = 15;
+  $("fundsHoldings").innerHTML = hold.length
+    ? table(holdHead, hold.slice(0, SHOWN).map(holdRow)) +
+      (hold.length > SHOWN
+        ? `<details class="fold"><summary>${num(hold.length - SHOWN, 0)} شرکت دیگر</summary>` +
+          `<div class="table-wrap">${table(holdHead, hold.slice(SHOWN).map(holdRow))}</div></details>`
+        : "")
+    : '<div class="empty">هیچ هلدینگی با پرتفوی ثبت‌شده نیست.</div>';
+  $("fundsWaiting").innerHTML = waiting.length
+    ? `در انتظار گزارش پرتفوی از کدال (${num(waiting.length, 0)} صندوق): ${waiting.slice(0, 40).map(w => esc(w.symbol)).join("، ")}${waiting.length > 40 ? "، …" : ""}`
+    : "";
+}
+
+async function loadFunds(force = false) {
+  const btn = $("runFundsBtn");
+  if (btn) btn.disabled = true;
+  try {
+    renderFunds(await getJSON(`/api/funds${force ? "?refresh=1" : ""}`));
+  } catch (err) {
+    $("fundsTable").innerHTML = "";
+    banner("fundsStatus", "fundsStatusText", "is-error",
+      `<strong>بارگذاری نشد.</strong> ${esc(err.message)}`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// One fund in the outlook card's detail (the symbol lookup answers a fund
+// with kind "fund").
+function renderFundDetail(f) {
+  if (!f.available) {
+    $("outlookDetail").innerHTML = `<h3>${esc(f.symbol || "")} <span class="hint">${esc(f.name || "")}</span></h3>` +
+      `<div class="empty">${esc(f.why || "خوانده نشد")}</div>`;
+    return;
+  }
+  const sc = f.stock_change_pct || {}, fw = f.forward_nav || {}, ex = f.exposure || {};
+  const mix = Object.entries(f.mix || {}).filter(([, v]) => v).map(([k, v]) =>
+    `${esc(FUND_MIX[k] || k)} ${num(v, 0)}٪`).join("، ");
+  const rows = [
+    ["نوع", esc(f.category_fa || "")],
+    ["قیمت / NAV ابطال (TSETMC)", `${num(f.price, 0)} / ${num(f.nav, 0)} — حباب ${signed(f.bubble_pct, 1)}` +
+      ` <span class="hint">(${esc(f.nav_date || "")})</span>`],
+    ["پرتفوی ماهانه (کدال)", `${esc(f.period_end || "")} — ${num(f.holdings, 0)} سهم؛ سهام ${num(f.stock_weight_pct, 0)}٪ دارایی‌ها` +
+      (mix ? `؛ ${mix}` : "")],
+    ["تغییر ارزش سهام از تاریخ گزارش", f.since_report_pct == null ? "—" : signed(f.since_report_pct, 1) +
+      ` <span class="hint">(${num(f.priced_pct, 0)}٪ با قیمت امروز)</span>`],
+    ["P/E گذشته‌ی سهام پرتفوی", num(f.pe_trailing, 1)],
+    ["تغییر بنیادی سهام (تا ارزش بنیادی ربات)", sc.central == null ? "—"
+      : `${signed(sc.central, 0)} <span class="hint">(بازه ${signed(sc.low, 0)} تا ${signed(sc.high, 0)}؛ پوشش ${num(f.covered_pct, 0)}٪)</span>`],
+    ["ضریب حرکت واحد با سهامش", fundExposureCell(ex) +
+      (ex.beta != null && ex.method !== "measured" ? ` <span class="hint">شیب اندازه‌گیری‌شده ${num(ex.beta, 2)} (R² ${num(ex.r2, 2)})${ex.agrees === false ? "، با سهم سهام نمی‌خواند" : ""}</span>` : "")],
+    ["NAV آینده‌نگر", fw.central == null ? "—"
+      : `<strong>${num(fw.central, 0)}</strong> (${signed(f.nav_change_pct, 0)} نسبت به NAV) <span class="hint">بازه ${num(fw.low, 0)} تا ${num(fw.high, 0)}</span>`],
+    ["نسبت به قیمت تابلو", f.upside_pct == null
+      ? (f.price_suspect ? '<span class="hint">ساخته نشد: فاصله‌ی قیمت و NAV غیرعادی است</span>' : "—")
+      : signed(f.upside_pct, 0)],
+  ];
+  if (f.refinery) rows.push(["پالایشگاه‌ها در پرتفوی",
+    `${num(f.refinery.share_pct, 0)}٪ سهام (${(f.refinery.symbols || []).map(esc).join("، ")})؛ ` +
+    `مدل پالایشی (آزمون‌نشده) سود امسالشان را ${signed(f.refinery.gap_pct, 0)} نسبت به روش عمومی برآورد می‌کند`]);
+  const tops = (f.top || []).map(t => [esc(t.symbol || t.name || ""), `${num(t.weight_pct, 1)}٪`,
+    t.change_pct == null ? "—" : signed(t.change_pct, 1),
+    t.fair_upside_pct == null ? '<span class="hint">ندارد</span>' : signed(t.fair_upside_pct, 0)]);
+  $("outlookDetail").innerHTML =
+    `<h3>${esc(f.symbol || "")} <span class="hint">${esc(f.name || "")}</span> ` +
+    `<span class="badge warning"><span class="dot"></span>آزمون‌نشده</span></h3>` +
+    table(["شاخص", "مقدار"], rows) +
+    `<h3 style="margin-top:12px">بزرگ‌ترین سهام پرتفوی</h3>` +
+    table(["سهم", "وزن در سهام", "تغییر از گزارش", "فاصله تا ارزش بنیادی"], tops) +
+    ((f.notes || []).length ? `<ul class="evidence" style="margin-top:8px">${f.notes.map(n => `<li>⚠ ${esc(n)}</li>`).join("")}</ul>` : "");
 }
 
 async function lookupOutlook() {
@@ -5444,7 +5602,7 @@ const TAB_LOADERS = {
   guide: [],
   analysis: [() => loadRegime(), () => loadIndices(), () => loadSectors(),
              () => loadFundamentals(), () => loadMoneyflow(),
-             () => loadIntelligence()],
+             () => loadIntelligence(), () => loadFunds()],
 };
 const loadedTabs = new Set();
 
@@ -6340,6 +6498,7 @@ on("evidenceCodal", "toggle", () => {
   }
 });
 on("outlookLookupBtn", "click", lookupOutlook);
+on("runFundsBtn", "click", () => loadFunds(true));
 on("outlookPdfBtn", "click", openOutlookPdf);
 on("quickLookupBtn", "click", quickLookup);
 on("quickPdfBtn", "click", () => {

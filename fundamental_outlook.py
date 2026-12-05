@@ -178,6 +178,17 @@ NAV_STALE_MONTHS = 1
 # least this share of its market value: a holding listed under its
 # subsidiaries' industry, not a manufacturer with a few shares on the side.
 HOLDING_LISTED_SHARE = 0.2
+# A holding BY VALUE: its listed holdings, at today's prices, are at least
+# this share of its market value. Its fair value is then its portfolio's --
+# every listed holding at the bot's own fundamental value of that share --
+# not a P/E: تاصیکو (51% فملی) read -74% on the mining industry's P/E of 14.8
+# against -35% on its portfolio (2026-12-05, the owner's request to read
+# holdings and funds by what they hold).
+HOLDING_VALUE_SHARE = 0.5
+# ... where the bot's fundamental value covers at least this much of the
+# listed portfolio; below it the portfolio is mostly today's prices and says
+# little the price does not.
+HOLDING_COVERED_MIN_PCT = 50.0
 # The parent's equity this many months before the portfolio is named.
 EQUITY_GAP_MONTHS = 6
 # Today's share count this much above the statement's capital is a raise
@@ -2799,15 +2810,76 @@ def fair_values(codes):
         if code in inputs["halted"] or code not in inputs["instruments"]:
             continue
         result = _analyse_with(code, inputs)
-        if result and result.get("fair_value"):
+        if result and result.get("fair_value") and not holding_by_value(result):
             out[code] = result["fair_value"]
     return out
+
+
+def holding_by_value(result):
+    """Is this operating company a holding by value: its listed portfolio,
+    at today's prices, at least HOLDING_VALUE_SHARE of its market value?"""
+
+    if not result or result.get("kind") != OPERATING:
+        return False
+    v = result.get("valuation") or {}
+    listed = (v.get("nav_today") or {}).get("listed_today")
+    cap = v.get("market_cap")
+    return bool(listed and cap and cap > 0 and listed >= HOLDING_VALUE_SHARE * cap)
+
+
+def holding_fair_value(result):
+    """A holding's value per share from its portfolio, or None.
+
+    The central value is the forward-looking NAV (portfolio_value.fundamental:
+    each listed holding at the bot's fundamental value, the rest at today's
+    price, unlisted at cost); its range is that value's. The P/E reading is
+    kept beside it as a reference only. Like every NAV, a floor where
+    unlisted holdings sit at cost, and holdings trade below NAV as a rule.
+    Untested (no holding was ever valued this way before 2026-12-05).
+    """
+
+    v = result.get("valuation") or {}
+    forward = v.get("nav_forward") or {}
+    today = v.get("nav_today") or {}
+    shares, price = v.get("shares"), v.get("price")
+    central = forward.get("per_share")
+    covered = forward.get("covered_pct") or 0
+    if not central or central <= 0 or not shares or covered < HOLDING_COVERED_MIN_PCT:
+        return None
+    low = forward.get("low") / shares if forward.get("low") else None
+    high = forward.get("high") / shares if forward.get("high") else None
+    pe = result.get("fair_value") if (result.get("fair_value") or {}).get("basis") == "pe" \
+        else None
+    cap = v.get("market_cap")
+    anchors = [{"key": "forward", "multiple": None, "value": central,
+                "label": "پرتفوی با ارزش بنیادی هر سهم آن (%d٪ پرتفوی بورسی؛ "
+                         "بقیه به قیمت امروز)" % round(covered)}]
+    if today.get("per_share"):
+        anchors.append({"key": "today", "multiple": None, "value": today["per_share"],
+                        "label": "ارزش خالص دارایی امروز (پرتفوی به قیمت امروز)"})
+    return {"basis": "holding", "central_basis": "holding", "central_multiple": None,
+            "central": central, "low": low, "high": high, "anchors": anchors,
+            "price_to_value": _round(price / central) if price else None,
+            "upside_pct": _pct(central / price - 1) if price else None,
+            "floor": bool(today.get("unlisted_cost")),
+            "covered_pct": _round(covered, 1),
+            "listed_share_pct": _round(100.0 * today["listed_today"] / cap, 1)
+            if cap and today.get("listed_today") else None,
+            "today_per_share": today.get("per_share"),
+            "pe_reference": ({k: pe.get(k) for k in ("central", "central_multiple",
+                                                     "central_basis", "upside_pct")}
+                             if pe else None),
+            "own_pe": None, "disagree": False, "doubtful": False, "forward": None}
 
 
 def attach_forward(result, fair_by_code=None):
     """Add the forward-looking value of a portfolio to an analyse() result:
     every listed holding at the bot's fundamental value of that share
-    (portfolio_value.fundamental). Drops the per-row working list."""
+    (portfolio_value.fundamental). Drops the per-row working list.
+
+    A holding by value (holding_by_value) is then valued on that portfolio
+    rather than on a P/E (holding_fair_value), the P/E kept as a reference.
+    """
 
     valued = result.pop("_valued", None) if result else None
     if not valued:
@@ -2820,6 +2892,14 @@ def attach_forward(result, fair_by_code=None):
         v.get("nav_today"), valued, fair_by_code, price=v.get("price"),
         shares=v.get("shares"))
     result["holdings"] = portfolio_value.top(valued)
+    if holding_by_value(result):
+        held = holding_fair_value(result)
+        if held:
+            result["fair_value"] = held
+            result.setdefault("notices", []).append(
+                "هلدینگ: %s٪ ارزش بازارش سهام بورسی است، پس ارزشش از روی پرتفوی "
+                "خوانده شد (هر سهم پرتفوی با ارزش بنیادی ربات)، نه با P/E؛ "
+                "آزمون‌نشده." % round(held["listed_share_pct"] or 0))
     return result
 
 
@@ -2954,8 +3034,11 @@ def screen(min_yield_pct=None, max_flags=1, limit=60, today=None):
     # Every portfolio's forward-looking value, on the fundamental values
     # just read for every company; and the per-row working lists dropped.
     import time as _time
+    # A holding by value is left out: its own value is read from its
+    # portfolio below, so a holding inside another's portfolio stays at
+    # today's price rather than on a P/E that does not value it.
     fair_by_code = {c: r["fair_value"] for c, r in analysed.items()
-                    if r.get("fair_value")}
+                    if r.get("fair_value") and not holding_by_value(r)}
     _FAIR.update(at=_time.monotonic(), value=fair_by_code)
     for result in analysed.values():
         attach_forward(result, fair_by_code)

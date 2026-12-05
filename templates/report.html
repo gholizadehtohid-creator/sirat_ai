@@ -137,9 +137,19 @@ td.est { background: var(--accent-soft); font-weight: 700; }
       </table>
       <p class="note">{% if fv.disagree %}<b>P/E صنعت و P/E خود سهم فاصله‌ی زیادی دارند:</b> دسته‌بندی «صنعت» در بورس شرکت‌های ناهمگن را کنار هم می‌گذارد، پس مرکز این بازه قطعی نیست. {% endif %}{% if fv.own_pe %}P/E خود سهم در یک سال: {{ fv.own_pe.low|num(1) }} تا {{ fv.own_pe.high|num(1) }}. {% endif %}این بازه می‌گوید ضریب‌های مرجع قیمت را کجا می‌گذارند، نه اینکه قیمت به آنجا می‌رسد؛ روی سود برآوردی حساب نشده، چون ضریب گذشته روی سود آینده رشد اسمی یک سال را دو بار می‌شمارد. با تورم بالا «ارزان‌تر از گذشته» بیشتر تورم است تا فرصت (E33).</p>
     {% else %}
+      {% if fv.basis == "holding" %}
+      <p><b>هلدینگ:</b> {{ fv.listed_share_pct|pct(0) }} ارزش بازار سهم، سهام بورسی است؛ پس ارزش از روی پرتفوی خوانده شد،
+         هر سهم پرتفوی با ارزش بنیادی ربات ({{ fv.covered_pct|pct(0) }} پرتفوی بورسی؛ بقیه به قیمت امروز):
+         <b>{{ fv.central|num }}</b> ریال برای هر سهم، بازه {{ fv.low|num }} تا {{ fv.high|num }} —
+         <b class="{{ 'up' if (fv.upside_pct or 0) >= 0 else 'down' }}">{{ fv.upside_pct|pct(0, true) }}</b> نسبت به قیمت امروز؛
+         NAV امروز {{ fv.today_per_share|num }} ریال.{% if fv.floor %} سهام غیربورسی به بهای تمام‌شده‌اند، پس این عدد کف است.{% endif %}</p>
+      {{ svg.fair }}
+      {% if fv.pe_reference and fv.pe_reference.central %}<p class="note">با P/E مرجع ({{ fv.pe_reference.central_multiple|num(1) }}) ارزش {{ fv.pe_reference.central|num }} ریال درمی‌آمد؛ برای هلدینگی که سودش بیشتر سود سهام شرکت‌های زیرمجموعه است، معنادار نیست. این روش آزمون‌نشده است و نشانه‌ی خرید نیست.</p>{% endif %}
+      {% else %}
       <p>ارزش خالص دارایی هر سهم{% if fv.floor %} (کف: سهام غیربورسی به بهای تمام‌شده حساب شده){% endif %}: <b>{{ fv.central|num }}</b> ریال؛
          قیمت امروز <b>{{ (fv.price_to_value * 100 if fv.price_to_value is not none else none)|num(0) }}٪</b> آن است.
          {% for a in fv.anchors %}<span class="note">({{ a.label }})</span>{% endfor %}</p>
+      {% endif %}
       <p class="note">هلدینگ‌ها و شرکت‌های سرمایه‌گذاری معمولاً با تخفیف نسبت به NAV معامله می‌شوند؛ فاصله‌ی قیمت تا NAV به‌تنهایی «جای رشد» نیست.</p>
       {# Today's and the forward-looking value of the portfolio (portfolio_value.py, 2026-11-25). #}
       {% set nt = v.nav_today %}{% set nf = v.nav_forward %}

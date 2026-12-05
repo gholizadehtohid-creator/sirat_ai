@@ -1734,6 +1734,69 @@ def _watch_due(verbose=False):
             print("  feed watch failed: %s" % exc, flush=True)
 
 
+# Funds' monthly portfolio statements (fund_portfolio.py, 2026-12-05) ride
+# on the campaign as well, for the same reason the watch does: it is the one
+# paced Codal process that runs all day. fund_portfolio.PER_ROUND funds every
+# FUND_SECONDS -- one search each, and two more requests for a statement not
+# yet archived -- stopping at the first refusal, after which the wait
+# doubles (to FUND_MAX_SECONDS) because retrying inside Codal's window renews
+# the throttle. Once the month's statements are in, a round asks nothing.
+FUND_SECONDS = 60 * 60
+FUND_MAX_SECONDS = 8 * 60 * 60
+_last_funds = [None, FUND_SECONDS]          # last round (monotonic), its wait
+
+# The evening task (task_evening.bat, 19:00) spends about two hours on its
+# own Codal steps -- monthly reports and company portfolios -- and was
+# already cut short by 429s on 12-03 and 12-04 with nothing else asking.
+# Fund rounds stay out of its way: local hours [start, end).
+FUND_QUIET_HOURS = (19, 22)
+
+
+def _evening():
+    return FUND_QUIET_HOURS[0] <= time.localtime().tm_hour < FUND_QUIET_HOURS[1]
+
+
+def _funds_due(verbose=False, client=None):
+    """One round of fund portfolios if its wait has passed. Never raises."""
+
+    try:
+        import outlook_forward_log
+        if outlook_forward_log._suite_running():
+            return None                 # the suite never asks Codal
+    except Exception:                                           # noqa: BLE001
+        return None
+
+    # A minute's slack: the idle loop sleeps by the wall clock, and a wait a
+    # hair short of the hour would skip a whole hour.
+    now = time.monotonic()
+    if _last_funds[0] is not None and \
+            now - _last_funds[0] < _last_funds[1] - SLEEP_STEP_SECONDS:
+        return None
+    if _evening():
+        return None
+    _last_funds[0] = now
+
+    try:
+        import fund_portfolio
+        got = fund_portfolio.update(limit=fund_portfolio.PER_ROUND,
+                                    client=client, verbose=verbose)
+    except Exception as exc:                                    # noqa: BLE001
+        if verbose:
+            print("  fund portfolios failed: %s" % exc, flush=True)
+        return None
+
+    if got.get("refused"):
+        _last_funds[1] = min(FUND_MAX_SECONDS, _last_funds[1] * 2)
+    else:
+        _last_funds[1] = FUND_SECONDS
+    if verbose and got.get("asked"):
+        print("  fund portfolios: %d asked, %d stored, %d were due%s"
+              % (got["asked"], got["stored"], got.get("due", 0),
+                 " -- refused, next in %d min" % (_last_funds[1] // 60)
+                 if got.get("refused") else ""), flush=True)
+    return got
+
+
 def _sync_store(verbose=False):
     """New filings -> the fundamental store the analysis reads. Never raises."""
 
@@ -1875,17 +1938,21 @@ def campaign(since, until, hours=None, batch=30, cool_minutes=15,
         paused = paused or got["throttled"]
 
         _watch_due(verbose)
+        _funds_due(verbose, client)
 
         if not left and got["pending"] == 0:
             # The history is complete, but the campaign is the process that
             # runs 23.5 hours a day -- so it keeps watching the feed for new
-            # filings every WATCH_SECONDS until its hours are spent.
+            # filings every WATCH_SECONDS, and reading the funds' portfolios
+            # every FUND_SECONDS, until its hours are spent.
             if verbose:
                 print("campaign: nothing left to discover or download; "
                       "watching the feed until the deadline", flush=True)
-            while time.time() + WATCH_SECONDS < deadline:
-                _sleep_until(time.time() + WATCH_SECONDS, deadline)
+            step = min(WATCH_SECONDS, FUND_SECONDS)
+            while time.time() + step < deadline:
+                _sleep_until(time.time() + step, deadline)
                 _watch_due(verbose)
+                _funds_due(verbose, client)
             break
 
         if time.time() >= deadline:

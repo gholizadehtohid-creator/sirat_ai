@@ -109,6 +109,18 @@ PROXY_URL = _str("SIRAT_PROXY_URL", "")
 #   <ip>  bind to this address explicitly, e.g. 192.168.0.106
 BIND_SOURCE_IP = _str("SIRAT_BIND_SOURCE_IP", "auto")
 
+# Iranian hosts: reached from the PHYSICAL adapter first (the tunnel may
+# complete a handshake and then never answer -- Codal, 2026-12-05), and given
+# their last known address when the VPN's resolver fails
+# (providers/transport.py). A suffix matches the name and its subdomains.
+DOMESTIC_HOSTS = tuple(
+    part.strip() for part in
+    _str("SIRAT_DOMESTIC_HOSTS", ".ir,tsetmc.com").split(",") if part.strip())
+
+# Keep the last address of each Iranian host on disk (data/dns_cache.json)
+# and use it when name resolution fails.
+DNS_FALLBACK = _bool("SIRAT_DNS_FALLBACK", True)
+
 # Interface prefixes that are virtual/tunnel adapters rather than real NICs.
 TUNNEL_IP_HINTS = ("172.16.", "172.17.", "172.18.", "172.19.", "172.2", "172.3",
                    "10.", "198.18.", "169.254.")

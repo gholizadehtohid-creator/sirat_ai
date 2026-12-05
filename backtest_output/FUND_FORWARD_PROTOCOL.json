@@ -1,0 +1,47 @@
+{
+  "protocol_id": "FUND-FORWARD-v1",
+  "written_at": "2026-12-05",
+  "written_by": "SIRAT-AI Research",
+  "written_before": "No entry of backtest_output/fund_forward_log.jsonl existed when this file was written. The method was built and first run on 2026-12-05 on four funds' 1405/08/30 portfolios (اهرم، جهش، توان، پالایش) and on تاصیکو's; no outcome of any forward value existed.",
+  "question": "For equity, sector, mixed and leveraged funds, and for holding and investment companies, does the forward value read from what they hold (each listed share at the bot's fundamental value, fund_analysis.py and fundamental_outlook.holding_fair_value) say anything about the unit's or share's later price that today's price and NAV do not?",
+  "what_this_is_not": [
+    "Not a test of any pick or ranking, and not an experiment of the Experiment Manager; it claims no reserved window.",
+    "Not a significance test. It is a forward record, so that the method is never judged on days its author had already seen.",
+    "Nothing here changes the outlook forward log (OUTLOOK-FORWARD-v1) or the refinery forward log (REFINERY-FORWARD-v1)."
+  ],
+  "population": "every fund of fund_portfolio.targets() with a stored monthly portfolio on the log date, and every company of fund_analysis.holdings() (a holding by value, or an investment company with a NAV at today's prices). A fund without a portfolio is listed in the day's report, not in the log.",
+  "logging": {
+    "file": "backtest_output/fund_forward_log.jsonl",
+    "writer": "fund_analysis.log_once(), run by fund_analysis.daily() from bootstrap's post-run hook once a Tehran date after 13:00, and by hand with `python fund_analysis.py --daily`.",
+    "cadence": "at most one entry per Tehran calendar date; a date with no run has no entry and is never back-filled.",
+    "chain": "entry_hash = sha256(prev_hash + canonical JSON of the entry without entry_hash), canonical = sorted keys, no spaces, UTF-8; genesis 'FUND-FORWARD-v1'. The writer refuses a broken chain and refuses once this file's sha256 differs from the one entry 1 carries.",
+    "per_fund": "ins_code, symbol, price, NAV per unit and its date, the portfolio month, the forward NAV (central, low, high), the exposure used and how it was found (stock share, measured slope, unmeasured), the forward change of the shares held, and the share of them the bot's fundamental value covered.",
+    "per_holding": "ins_code, symbol, kind (holding or investment), price, NAV per share at today's prices, forward value per share, covered share."
+  },
+  "resolution": {
+    "outcome": "the unit's NAV (funds) and the share's price, adjusted for the exchange's events (holdings), 63 and 126 sessions after the log date, from fund_nav_history / fund_price_history and price_history.",
+    "match": "same ins_code; the first stored value on or after the horizon date."
+  },
+  "scoring": {
+    "unit": "the name-month: the last logged day of each Jalali month, so that a name is not counted twenty times for one view.",
+    "metric": "rank correlation, across names of one kind on one date, between the forward value's distance from today (forward / NAV - 1 for funds, forward / price - 1 for holdings) and the later return; reported beside the same correlation for the plain discount to NAV.",
+    "reading": "descriptive. No list or ranking is promoted on this record alone; any use of these numbers to choose is the owner's decision, taken after the reading, with the reading shown."
+  },
+  "parameters": {
+    "genesis": "FUND-FORWARD-v1",
+    "spec": "ffl-v1",
+    "beta_sessions": 150,
+    "beta_step": 5,
+    "beta_min_r2": 0.3,
+    "holding_value_share": 0.5
+  },
+  "declared_limits": [
+    "The forward value rests on trailing EPS at industry P/E multiples, which ranked operating companies no better than the index (E30-E33).",
+    "Funds hold the same large shares (فملی، فولاد، شپنا): their forward values move together, and one month is closer to one observation than to a hundred.",
+    "A leveraged fund's exposure is measured on its own past prices and its latest portfolio; a change of composition or of the preferred units' share moves it.",
+    "TSETMC's NAV for some funds disagrees with the price by 20% or more (پالایش, 2026-12-05); those days are logged but should be read with the gap shown."
+  ],
+  "label_fa": {
+    "collecting": "در حال ثبت روزانه؛ نخستین داوری پس از ۶۳ جلسه (حدود سه ماه)"
+  }
+}

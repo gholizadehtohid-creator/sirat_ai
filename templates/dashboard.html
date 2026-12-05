@@ -1679,6 +1679,55 @@
     <div class="table-wrap" id="outlookTable" style="margin-top:16px"></div>
   </div>
 
+  <!-- Funds and holdings read through what they hold (fund_analysis.py,
+       2026-12-05): each held share at today's price and at the bot's
+       fundamental value. Built once a day after the close; untested. -->
+  <div class="card" id="fundsCard">
+    <div class="card-head">
+      <h2>صندوق‌ها و هلدینگ‌ها: ارزش از روی دارایی</h2>
+      <span class="badge warning"><span class="dot"></span>آزمون‌نشده</span>
+      <div class="top-actions">
+        <a class="link" id="fundsReportLink" href="/api/funds/report" target="_blank" rel="noopener">گزارش کامل ←</a>
+        <a class="link hidden" id="fundsPdfLink" href="/api/funds/report.pdf" target="_blank" rel="noopener">PDF ←</a>
+        <button id="runFundsBtn" title="از داده‌های ذخیره‌شده، بدون درخواست تازه">↻ بازسازی</button>
+      </div>
+    </div>
+    <p class="hint">
+      صندوق‌های سهامی، بخشی، مختلط و اهرمی (مثل جهش، توان، پالایش) و هلدینگ‌ها (مثل تاصیکو) از روی
+      آنچه نگه می‌دارند: هر سهم پرتفوی یک بار با قیمت امروز و یک بار با ارزش بنیادی خود ربات قیمت می‌خورد.
+      پرتفوی ماهانه‌ی صندوق‌ها خودکار از کدال خوانده می‌شود (هر ساعت چند صندوق) و گزارش هر روز پس از ساعت ۱۳
+      ساخته می‌شود. برای جزئیات یک صندوق، نمادش را در کارت بالا («بررسی نماد») بنویسید.
+    </p>
+    <div id="fundsStatus" class="banner is-idle" aria-live="polite" style="margin-top:4px">
+      <span class="icon">…</span><div id="fundsStatusText">در حال بارگذاری…</div>
+    </div>
+    <div class="table-wrap" id="fundsTable" style="margin-top:12px"></div>
+    <h3 class="card-subhead">هلدینگ‌ها و شرکت‌های سرمایه‌گذاری</h3>
+    <div class="table-wrap" id="fundsHoldings"></div>
+    <p class="hint" id="fundsWaiting"></p>
+    <details class="help">
+      <summary>راهنما: این اعداد چطور ساخته می‌شوند و چه چیزی را نمی‌گویند</summary>
+      <div class="help-body">
+        <ul>
+          <li><strong>تغییر بنیادی سهام:</strong> اگر هر سهم پرتفوی به ارزش بنیادی ربات (سود ۱۲ ماه گذشته × P/E
+          صنعت) برسد، ارزش سهام صندوق چند درصد تغییر می‌کند. سهمی که ارزش بنیادی ندارد با قیمت امروز می‌ماند؛
+          «پوشش» سهم آن‌هایی است که دارند.</li>
+          <li><strong>ضریب حرکت:</strong> در صندوق عادی سهم سهام از کل دارایی‌ها. در صندوق اهرمی، شیب بازده
+          هفتگی خود واحد روی بازده پرتفوی‌اش در ۱۵۰ جلسه‌ی اخیر (معمولاً حدود ۱٫۸ تا ۲)؛ اگر این شیب پایدار
+          نباشد (R² زیر ۰٫۳) عددی ساخته نمی‌شود.</li>
+          <li><strong>NAV آینده‌نگر</strong> = NAV امروز × (۱ + ضریب × تغییر بنیادی سهام). «نسبت به قیمت»
+          فاصله‌ی آن از قیمت تابلو است؛ وقتی قیمت و NAV اعلامی بیش از ۱۵٪ فاصله دارند، این ستون خالی می‌ماند
+          چون یکی از دو عدد احتمالاً خطاست.</li>
+          <li><strong>هلدینگ:</strong> شرکتی که سهام بورسی‌اش دست‌کم نیمی از ارزش بازارش است؛ ارزش آن از
+          روی پرتفوی (NAV آینده‌نگر هر سهم) است و P/E خودش فقط برای مقایسه می‌آید.</li>
+        </ul>
+        <p class="help-warn">ارزش بنیادی پشت این اعداد در رتبه‌بندی شرکت‌ها از شاخص بهتر نبود (E30 تا E33).
+        این جدول توصیف است، نه پیشنهاد خرید. هر روز در دفتر زنجیره‌شده‌ی FUND-FORWARD-v1 ثبت می‌شود تا پس
+        از حدود سه ماه (۶۳ جلسه) معلوم شود چیزی بیش از حباب ساده می‌گوید یا نه.</p>
+      </div>
+    </details>
+  </div>
+
   </details>
 
   <!-- ================= MONEY FLOW (حقیقی / حقوقی) ================= -->

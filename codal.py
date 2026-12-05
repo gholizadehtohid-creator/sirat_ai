@@ -435,9 +435,13 @@ class CodalClient:
 
             first_error = exc
 
-        host = urlparse(url).hostname or CODAL_HOST
-
-        if not maybe_rebind(host):
+        # Re-probe the host the session is BOUND for. Probing the URL's own
+        # name (search.codal.ir) stored its answer under a key the rebuilt
+        # session never reads -- shared_session() binds for CODAL_HOST -- so
+        # the new session took the old route again, and a process that lost
+        # Codal stayed without it until restarted (the campaign of
+        # 2026-12-05, blind from 07:20).
+        if not maybe_rebind(CODAL_HOST):
             raise first_error
 
         with self._session_lock:

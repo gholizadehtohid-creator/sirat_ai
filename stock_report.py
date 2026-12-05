@@ -611,7 +611,7 @@ def charts(ctx):
                                    ("شاخص کل", INK_3, p["index"], 1.6)])
     fv = r.get("fair_value") or {}
     price = (r.get("valuation") or {}).get("price")
-    if fv.get("central") and price and fv.get("basis") == "pe":
+    if fv.get("central") and price and fv.get("basis") in ("pe", "holding")             and fv.get("low") is not None and fv.get("high") is not None:
         out["fair"] = range_chart(price, fv.get("low"), fv["central"], fv.get("high"),
                                   [(a["label"], a.get("value")) for a in fv.get("anchors") or []])
     return out

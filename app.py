@@ -1304,6 +1304,12 @@ def api_outlook():
                     match = row
                     break
             if not match:
+                # A fund is not an equity: read through what it holds
+                # (fund_analysis.py, 2026-12-05).
+                fund = _fund_by_symbol(wanted)
+                if fund:
+                    import fund_analysis
+                    return jsonify(fund_analysis.fund_detail(fund["ins_code"]))
                 return jsonify({"error": "نماد پیدا نشد: %s" % symbol}), 404
             code = str(match["ins_code"])
             halted = database.halted_codes().get(code, False)
@@ -1366,6 +1372,86 @@ def api_outlook():
 
 def _outlook_key():
     return cache_key("outlook", data_version())
+
+
+def _fund_by_symbol(wanted):
+    """The fund fund_analysis reads under this normalised symbol, or None."""
+
+    import fund_portfolio
+    import persian
+
+    for fund in fund_portfolio.targets():
+        if persian.normalize(fund.get("symbol") or "") == wanted:
+            return fund
+    return None
+
+
+# The funds' and holdings' report is built once a day after the close by the
+# data run's post-run hook (bootstrap._fund_report -> fund_analysis.daily);
+# the panel reads the stored one. A missing report, or ?refresh=1, is built
+# here from the stores alone -- no request to TSETMC or Codal -- one at a
+# time.
+_FUNDS_LOCK = threading.Lock()
+
+
+@app.route("/api/funds")
+def api_funds():
+    """Equity, sector, mixed and leveraged funds, and holdings, valued from
+    what they hold. See fund_analysis.py."""
+
+    import fund_analysis
+    import fund_portfolio
+
+    try:
+        report = fund_analysis.load()
+        if report is None or request.args.get("refresh") == "1":
+            with _FUNDS_LOCK:
+                report = fund_analysis.build()
+                fund_analysis.save(report)
+        report = dict(report)
+        try:
+            report["fetch"] = fund_portfolio.status()
+        except Exception:                                       # noqa: BLE001
+            report["fetch"] = None
+        report["pdf"] = os.path.exists(os.path.join(fund_analysis.REPORT_DIR,
+                                                    "latest.pdf"))
+        return jsonify(report)
+    except Exception as exc:                                    # noqa: BLE001
+        return handle_error(exc)
+
+
+@app.route("/api/funds/report")
+def api_funds_report():
+    """The stored report as its Persian page, with the panel's own font."""
+
+    import fund_analysis
+
+    report = fund_analysis.load()
+    if report is None:
+        return ('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">'
+                '<body style="font-family:Tahoma;padding:24px">گزارش صندوق‌ها هنوز '
+                'ساخته نشده است؛ پس از ساعت ۱۳ خودکار ساخته می‌شود.</body></html>',
+                404, {"Content-Type": "text/html; charset=utf-8"})
+    page = fund_analysis.render_html(
+        report, font_url="/static/fonts/VazirmatnFD-wght.woff")
+    return page, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
+@app.route("/api/funds/report.pdf")
+def api_funds_report_pdf():
+    """The day's report as the PDF the daily build printed."""
+
+    import fund_analysis
+    from flask import send_file
+
+    path = os.path.join(fund_analysis.REPORT_DIR, "latest.pdf")
+    if not os.path.exists(path):
+        return ('<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">'
+                '<body style="font-family:Tahoma;padding:24px">PDF گزارش صندوق‌ها '
+                'هنوز ساخته نشده است.</body></html>',
+                404, {"Content-Type": "text/html; charset=utf-8"})
+    return send_file(path, mimetype="application/pdf", as_attachment=False,
+                     download_name="funds.pdf", max_age=0)
 
 
 # The ranking took 26 s to compute and the button asked for a fresh one on
@@ -1475,6 +1561,14 @@ def api_report():
     try:
         path = stock_report.build(symbol)
     except stock_report.ReportError as exc:
+        # A fund has no company report: its read is in the funds' report.
+        try:
+            import persian
+            if _fund_by_symbol(persian.normalize(symbol)):
+                from flask import redirect
+                return redirect("/api/funds/report")
+        except Exception:                                       # noqa: BLE001
+            pass
         return page(str(exc), 404)
     except Exception as exc:                                    # noqa: BLE001
         app.logger.exception("report for %s failed", symbol)
