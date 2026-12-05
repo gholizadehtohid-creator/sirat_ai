@@ -1,4 +1,4 @@
-"""E37/E38's arithmetic: peer medians, gaps, exits past a shut market, and
+"""E39/E40's arithmetic: peer medians, gaps, exits past a shut market, and
 the statistics (examples/peer_readings_study.py). No store is read."""
 
 import os
@@ -107,7 +107,7 @@ class PreregistrationTests(unittest.TestCase):
     def test_both_files_pass_the_ci_rules_and_name_the_script_constants(self):
         import json
         from sirat.experiments import multiplicity
-        for short in ("E37", "E38"):
+        for short in ("E39", "E40"):
             path = os.path.join(ROOT, "backtest_output", "%s_preregistration.json" % short)
             with open(path, encoding="utf-8") as fh:
                 doc = json.load(fh)
@@ -116,6 +116,9 @@ class PreregistrationTests(unittest.TestCase):
             self.assertEqual(doc["seed"], study.SEED)
             self.assertEqual(doc["window_end"], study.END)
             self.assertIn("0.008", doc["test"]["family"])
+            # The check E37/E38 wrote backwards: blocked reads are the
+            # firewall working.
+            self.assertIn("blocked_future_reads > 0", doc["stage_1_checks"]["point_in_time"])
             self.assertEqual(multiplicity.FAMILY_OF[short], "selection")
 
 

@@ -1,8 +1,10 @@
-"""E37 and E38: do the outlook's two peer readings rank the next quarter?
+"""E39 and E40: do the outlook's two peer readings rank the next quarter?
 
-Implements backtest_output/E37_preregistration.json (the trailing reading)
-and backtest_output/E38_preregistration.json (the forward reading) exactly;
-read them first. Every constant below is theirs; nothing here is a
+Implements backtest_output/E39_preregistration.json (the trailing reading)
+and backtest_output/E40_preregistration.json (the forward reading) exactly;
+read them first. They succeed E37 and E38, which this script ran first and
+whose Stage 1 point-in-time check was written the wrong way round (it asked
+the firewall's count of BLOCKED reads to be zero); nothing else differs. Every constant below is theirs; nothing here is a
 parameter to tune.
 
     python examples/peer_readings_study.py --smoke      names per reading on three dates; no return
@@ -46,9 +48,9 @@ import outlook_backtest as ob                                   # noqa: E402
 from backtesting.execution import ExecutionModel                # noqa: E402
 from backtesting.pit import PointInTimeData                     # noqa: E402
 
-IDS = {"trailing": "E37-trailing-peer-reading",
-       "forward": "E38-forward-peer-reading"}
-SHORT = {"trailing": "E37", "forward": "E38"}
+IDS = {"trailing": "E39-trailing-peer-reading",
+       "forward": "E40-forward-peer-reading"}
+SHORT = {"trailing": "E39", "forward": "E40"}
 PREREG = {k: os.path.join(backtest_config.OUTPUT_DIR, "%s_preregistration.json" % s)
           for k, s in SHORT.items()}
 OUT = {k: os.path.join(backtest_config.OUTPUT_DIR, "%s_results.json" % s)
@@ -497,7 +499,9 @@ def stage_one(data, panel, shut):
     no_exit = sum(p["no_exit"] for p in panel)
     last_exit = max(p["exit"] for p in panel)
     checks = {
-        "point_in_time": bool(data.blocked_future_reads == 0 and last_exit <= pd.Timestamp(END)),
+        # The firewall's count of reads it REFUSED: positive means it ran.
+        # E37/E38 asked it to be zero and closed at Stage 1 on that.
+        "point_in_time": bool(data.blocked_future_reads > 0 and last_exit <= pd.Timestamp(END)),
         "survivorship": no_exit == 0,
         "universe_valid": all(float(np.median(v)) >= MEDIAN_NAMES_MIN for v in names.values()),
         "missing_data": all(v >= DECISIONS_WITH_IC_MIN for v in with_ic.values()),

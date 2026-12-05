@@ -1,0 +1,66 @@
+{
+ "experiment_id": "E39-trailing-peer-reading",
+ "predecessor": "E37-trailing-peer-reading, identical but for Stage 1's point_in_time check, which it wrote the wrong way round; closed at Stage 1 before any IC or return existed (ledger, 2026-12-05).",
+ "question": "The owner (2026-12-05): 'test the readings' (خوانش ها را آزمون کن). The outlook values each operating company two ways beside its price, and the panel shows the gap as upside. This experiment tests the TRAILING reading (fundamental_outlook.fair_value's central value): the company's trailing twelve-month EPS at its peer group's median trailing P/E. Does a larger gap -- a company cheaper than its peers on that reading -- rank higher returns over the next 63 sessions (about a quarter)?",
+ "researcher": "Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن')",
+ "companion": "E40-forward-peer-reading tests the other reading on the same panel, script and rules; the two are separate trials in the ledger.",
+ "how_this_differs_from_E30_E33": "E30 ranked the whole market by forward earnings yield; E33 bought the best company of industries cheap against their own history. Neither measured a company against its peer group's median on the same day, which is what the panel shows; and both tested a ten-name book, where this measures the rank correlation across every valued name.",
+ "written_before": "Seen before these files were written: E30-E33's complete results on 2021-06..2026-10 (all REJECT; E30's quintiles of forward earnings yield, best first, 3.99 / 3.75 / 3.11 / 3.35 / 1.46% per 21-session period), and today's (2026-12-05) values of both readings for the funds' holdings, shown to the owner -- data after this window. For the window itself only AVAILABILITY was looked at, with the script's --smoke mode, which reads no return: 54 decisions 2021-06-01..2026-02-23 (2025-06-18, 2026-04-04 and 2026-05-04 skipped, market shut); names valued on 2021-06-01 / 2023-10-18 / 2026-02-23: trailing 40 / 237 / 337, forward 40 / 230 / 341 (71 / 372 / 402 with annualised estimates); the forward method on 2023-11-18 (annualised for ~40% of operating names, no trailing P/E for the same names) and on today's panel (annualised 107 of 643, monthly_sales 377); the days the market was shut, from the count of names with traded value per session (2025-06-15..06-25, 2026-02-28..05-18 with 14 names). No IC, no return and no price after any decision date of the window was computed for either reading. examples/peer_readings_study.py is committed with these files, before its first run. Then E37 and E38 -- these rules exactly, but for Stage 1's point_in_time check -- were registered and run on 2026-12-05 and closed at Stage 1: the check required PointInTimeData.blocked_future_reads to be zero, and that counter counts the filings the firewall STOPPED (29,948; about 29,000 in each of E30-E33). Seen from that run, all availability: 54 decisions, the last exit 2026-06-06, a median of 211.5 (trailing) and 210 (forward) names per decision, an IC possible on every decision, 15,365 name-periods, none outside the return bounds, none without an exit mark, a median of 492 companies read and 22 groups with a median. evaluate() never ran: no IC and no return was computed.",
+ "window_start": "2021-06-01",
+ "window_end": "2026-08-18",
+ "window_shorter_reason": "Fifteen years is not readable for these readings. Codal statements before 1399 (2020-03) are in the store for few companies -- 42 (1393), 50, 61, 72, 81, 135 (1398) against 467 in 1399 -- and a point-in-time P/E also needs the year before, so before 2021 a decision has 2-24 names (E33's check), under Stage 1's floor of 40. A fifteen-year test needs the Codal backfill of 1393-1398 first (weeks of throttled fetching): the second option put to the owner on 2026-12-05, who chose this one. The window covers about one phase of the market's cycle -- from after the dollar-terms peak of 1399/05 through the trough of 1404/06 -- so a result here says nothing about the other phase.",
+ "data": {
+  "window": "decisions on E30's grid, data.rebalance_dates(2021-06-01, 2026-08-18, 21), kept when the exit (moved past a shut market) is on or before 2026-08-18 -- the last session before the reservation R-FORWARD-2027 (2026-08-19 .. 2027-08-19), which no exit reaches -- and the market traded on D and D+1 (100+ names with traded value). Expected: 54 decisions, 2021-06-01..2026-02-23.",
+  "universe": "backtesting/pit.PointInTimeData's equities (today's list plus listings a board move retired), outside config.EARNINGS_MULTIPLE_NOT_MEANINGFUL; fundamental_outlook.analyse kind OPERATING; a filing history public by D's close (the PIT lag); newest period no older than fundamental_outlook.STALE_MONTHS (7); no doubt on the multiple (analyse's doubts: a share count from the capital line, profit off sales, an early-year estimate); traded at least once in the 20 sessions to D.",
+  "analyse_inputs": "E30's (examples/outlook_backtest.py, imported): rows = the point-in-time history, price = D's printed close (valuation_price), shares = the newest filing's capital / par carried across later bonus issues (_shares), monthly_rows = [], dividend None, portfolio None, the bills hurdle off; inflation_pct = config.BACKTEST_INFLATION_RATE (40%), the rate outlook_calibration scores past years at.",
+  "peer_group": "fundamental_outlook.peer_group(code, industry, name): the exchange industry; oil products split into refineries (refinery_rules.json) and the rest; an investment company filed there has no group.",
+  "group_median": "the median P/E of the group's peers on D: not suspect (fundamental_outlook.suspect_reason), 0 < P/E <= 60 (PEER_PE_MAX), at least 3 (SECTOR_PEERS_MIN).",
+  "names_tested_on_D": "peers' universe, also traded on D, 20-session average traded value >= 5 billion rials (E30's floor), not suspect, own P/E > 0 and a group median (a P/E over 60 is tested though it is no peer: the panel shows its gap).",
+  "gap": "group median / own P/E - 1: the panel's upside for the reading.",
+  "return": "adjusted close (backtesting/pit back_adjust: capital increases and, since 2026-11-11, dividends folded in -- within +0.4..+1.3 points a year of the exchange's own basis) from the D+1 close to the close of the 63rd session after it. A name not traded on D+1, or in a buy queue at D+1 (E30's ExecutionModel rule), is left out of D. A halted name is marked at its last trade. An exit on a session the market was shut (fewer than 100 names traded) moves to the first later session it traded.",
+  "pe": "trailing P/E = analyse's valuation.pe_ttm: market value at D's printed close over the trailing twelve months' owners' profit"
+ },
+ "benchmark": "No portfolio decides: the null is a zero rank correlation between the gap and the next 63 sessions' return. For the reported quintile book, the control is every name the reading values, equal weight, and TEDPIX.",
+ "costs": "The IC trades nothing and carries no cost. The quintile book reported (not tested) pays 1.2512% per round trip -- buy 0.3712% + sell 0.88%, the real equity cost measured 2026-11-11 -- on the share of its names changed every 63 sessions.",
+ "statistic": "Per decision: the Spearman rank correlation (average ranks for ties) between the gap and the 63-session return across the names tested, when there are at least 20; the IC is the mean over decisions.",
+ "hypotheses": {
+  "H1_trailing_reading": "mean IC of the trailing gap > 0. One-sided."
+ },
+ "test": {
+  "method": "circular block bootstrap of the per-decision IC series: blocks of 12 decisions (12 x 21 sessions, about a year -- the owner's 12-month block), 10,000 resamples, seed 20261205. One-sided p = (1 + #{m*_b - m >= m}) / (1 + B), m = the mean IC.",
+  "family": "selection (E2, E6, E9, E11, E13, E19, E20, E26, E30-E33, E39, E40). On this window E30, E31, E32 and E33 already tested selection hypotheses; E37 and E38 computed no statistic; E39 and E40 are the fifth and sixth. Bonferroni over six at family alpha 0.05: 0.05/6 = 0.0083, rounded down to 0.008 for each of E39 and E40.",
+  "accept": "the hypothesis is ACCEPTED when all four Stage 2 checks hold (stage_2_checks); otherwise NOT ACCEPTED. No other statistic can change it."
+ },
+ "stage_1_checks": {
+  "shared": "Stage 1 is computed once and recorded for both E39 and E40.",
+  "point_in_time": "PointInTimeData's firewall ran and stopped the filings not yet public on each date (blocked_future_reads > 0, reported -- the count of reads it refused, not of reads that leaked), and every exit is on or before 2026-08-18.",
+  "survivorship": "every name bought at D+1 has an exit mark: a halted or retired name is marked at its last trade, never dropped for its future.",
+  "universe_valid": "median names tested per decision >= 40, for each reading.",
+  "missing_data": "an IC (20+ names) exists on at least 90% of decisions, for each reading.",
+  "price_sanity": "63-session returns outside -95%..+500% are dropped as data faults, and they are at most 0.5% of the name-periods."
+ },
+ "stage_2_checks": {
+  "ic": "mean IC > 0 and one-sided block-bootstrap p < 0.008",
+  "rank_correlation": "mean IC > 0 in each half of the decisions that have one (the first floor(n/2) in date order, then the rest)",
+  "random_baseline": "mean IC above the 99th percentile of 1,000 within-decision permutations of the gaps (seed 20261205)",
+  "factor_decay": "mean IC of the return from the 21st to the 63rd session after entry > 0: the information is not spent in the first month"
+ },
+ "also_reported_not_tested": "The IC on 21-session returns; p with 6-decision blocks; a Newey-West t (lag 3) on the IC series; the IC by calendar year; the share of decisions with a positive IC; mean 63-session return by fifth of the gap; the quintile book (the largest-gap fifth against every name valued, every third decision so holds do not overlap, net of costs, with TEDPIX); the IC with the oil-products industry unsplit; with suspect names included; on names that have both readings; the median rank agreement of the two gaps.",
+ "decision_rule": "Stage 1 failing means the experiment says nothing: recorded as REJECT at stage 1. Stage 2 passing (all four checks) is recorded as ARCHIVE, 'ACCEPTED at Stage 2': evidence for the panel's reading, not a strategy -- stages 3-6 are not run and nothing is promoted. Stage 2 failing is REJECT at stage 2. Either way, any change to how the panel describes the reading is proposed to the owner, not made by this experiment. Every constant here is fixed; no other value is tried under these ids.",
+ "declared_limits": [
+  "One phase of one cycle (window_shorter_reason), and the fifth and sixth selection tests on it.",
+  "Power is low: 54 decisions are four and a half 12-month blocks. An IC near 0.05, typical of a real value effect, is unlikely to clear p < 0.008: NOT ACCEPTED is the likely outcome even if the reading carries information.",
+  "The group medians are of our point-in-time P/Es; the panel's trailing median reads TSETMC's published P/E, of which no history is stored.",
+  "Only the central (peer-group) value is tested, not the panel's range from the company's own and the market's P/E.",
+  "A holding by value (listed portfolio >= half its market value) cannot be told apart point-in-time and is read as an operating company.",
+  "Industry membership and the refinery list are today's; delisted companies absent from the store are absent here (as E30).",
+  "63-session returns from decisions 21 sessions apart overlap; the 12-decision blocks carry that. Nominal returns. Sessions the market was shut count in the 63.",
+  "Trailing profit in 40-50% inflation is a year old: a low trailing P/E partly measures that lag."
+ ],
+ "expected_failure": [
+  "E30 ranked this window by forward earnings yield and its ranking did not beat the eligible names: cheapness in Tehran moved with the rial and the commodity cycle more than it reverted.",
+  "A low trailing P/E is mostly last year's profit growth not yet in the price, and the price catches up within the year whether or not the company is cheap.",
+  "Four and a half 12-month blocks cannot separate a modest IC from zero at 0.008."
+ ],
+ "seed": 20261205
+}
