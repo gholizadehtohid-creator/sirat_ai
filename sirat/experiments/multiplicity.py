@@ -99,6 +99,14 @@ FAMILY_OF = {
 NO_STATISTIC = {
     "E34": "stopped at Stage 1 on a data-layer defect before any return "
            "existed (successor E35)",
+    # The preregistered point-in-time check asked the PIT firewall's count
+    # of BLOCKED future reads to be zero; 29,948 blocked reads is the
+    # firewall working (E30-E33 report ~29,000 each). Stage 1 closed both
+    # before evaluate() ran: no IC, no return.
+    "E37": "stopped at Stage 1 by its own point-in-time check, written the "
+           "wrong way round, before any IC or return existed (successor E39)",
+    "E38": "stopped at Stage 1 by its own point-in-time check, written the "
+           "wrong way round, before any IC or return existed (successor E40)",
 }
 
 # Phase 1 was replayed into the ledger on 2026-08-19 from documents written

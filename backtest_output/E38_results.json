@@ -1,0 +1,43 @@
+{
+ "experiment_id": "E38-forward-peer-reading",
+ "run_at": "2026-12-05T22:26:31",
+ "reading": "forward",
+ "window": [
+  "2021-06-02",
+  "2026-06-06"
+ ],
+ "stage_1": {
+  "point_in_time": false,
+  "survivorship": true,
+  "universe_valid": true,
+  "missing_data": true,
+  "price_sanity": true
+ },
+ "stage_1_detail": {
+  "decisions": 54,
+  "last_exit": "2026-06-06",
+  "decisions_skipped_market_shut": [
+   "2025-06-18",
+   "2026-04-04",
+   "2026-05-04"
+  ],
+  "blocked_future_reads": 29948,
+  "median_names": {
+   "trailing": 211.5,
+   "forward": 210.0
+  },
+  "decisions_with_ic_share": {
+   "trailing": 1.0,
+   "forward": 1.0
+  },
+  "name_periods": 15365,
+  "dropped_out_of_bounds": 0,
+  "no_exit_mark": 0,
+  "median_companies_read": 492.0,
+  "median_groups_with_median": {
+   "trailing": 22.0,
+   "forward": 22.0
+  }
+ },
+ "verdict": "STAGE 1 FAIL"
+}

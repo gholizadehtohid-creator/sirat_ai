@@ -7,10 +7,10 @@ breaks every link after it and `ledger.verify()` names the first entry that fail
 
 | | |
 |---|---|
-| entries | 27 |
+| entries | 29 |
 | chain intact | **True** |
-| head | `bd3f33fde7b47a4686ef343ea0215c1f30eab87cfd27615f591500a9c522e342` |
-| exported | 2026-11-24T11:09:46 |
+| head | `933938a2c3cfe3d1bdf210bbc85537855d6dff0b828f39a1fa1c8deaac644f95` |
+| exported | 2026-12-05T22:27:59 |
 
 ---
 
@@ -45,6 +45,8 @@ breaks every link after it and `ledger.verify()` names the first entry that fail
 | 25 | `E32-forward-fundamental-quality` | **REJECT** | 1 | no | retroactive registration 2026-11-23 (original researcher, as preregistered: Claude, at the user's request of 2026-11-10) |
 | 26 | `E33-best-of-cheap-industries` | **REJECT** | 1 | no | retroactive registration 2026-11-23 (original researcher, as preregistered: Claude, at the user's request of 2026-11-11) |
 | 27 | `E36-allocation-15y` | **ARCHIVE** | — | no | Claude, at the owner's request of 2026-11-24 (15-year window, coin before gold funds, lease bonds before bills, 12-month blocks -- all four chosen by the owner) |
+| 28 | `E37-trailing-peer-reading` | **REJECT** | 1 | no | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
+| 29 | `E38-forward-peer-reading` | **REJECT** | 1 | no | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
 
 ---
 
@@ -54,9 +56,9 @@ Every number here is recomputed from the record and the result files on each exp
 
 | | |
 |---|---|
-| experiments in the record | 27 |
+| experiments in the record | 29 |
 | trials counted (N) | 26 |
-| not counted | E34: stopped at Stage 1 on a data-layer defect before any return existed (successor E35) |
+| not counted | E34: stopped at Stage 1 on a data-layer defect before any return existed (successor E35); E37: stopped at Stage 1 by its own point-in-time check, written the wrong way round, before any IC or return existed (successor E39); E38: stopped at Stage 1 by its own point-in-time check, written the wrong way round, before any IC or return existed (successor E40) |
 | expected best standardised Sharpe of N skill-less tries | 2.01 |
 | ... per year on 5.3 / 9 / 15 years | 0.88 / 0.67 / 0.52 |
 | a new positive needs | t > 3 or DSR > 0.95, not p < 0.05 |
@@ -122,7 +124,7 @@ Prospective for E35 onward; post hoc for everything earlier (the boundaries were
 | E1 (no p stated) | — | — | no |
 | E4 (no p stated) | — | — | no |
 
-**selection** — which stock: baskets, fundamental and price rules (E2, E6, E9, E11, E13, E19, E20, E26, E30-E33)
+**selection** — which stock: baskets, fundamental and price rules (E2, E6, E9, E11, E13, E19, E20, E26, E30-E33, E37, E38)
 
 | hypothesis | p | threshold | survives |
 |---|---|---|---|
@@ -1011,6 +1013,60 @@ SUCCESSOR PATH, in the order that unblocks the most for the least work:
 | Stage | Status | Checks |
 |---|---|---|
 | 1 DATA INTEGRITY | **PASS** | all 5 passed |
+
+---
+
+## 28. `E37-trailing-peer-reading`
+
+> H1_trailing_reading: mean IC of the trailing gap > 0. One-sided.
+
+| Field | Value |
+|---|---|
+| date | 2026-12-05T22:26:31 |
+| author | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
+| strategy version | peer-reading-trailing-v1 |
+| code hash | `ee0126ecf51d2efdf3d374f7` |
+| git commit | `f18877caaf95b1dc4c0e94cc` |
+| config hash | `44136fa355b3678a1146ad16` |
+| dataset fingerprint | `9c9acc70e5086aea` |
+| universe snapshot | `UNAVAILABLE` |
+| preregistration hash | `1b818fc96a8390e77055128c` |
+| reproducible | False |
+| **verdict** | **REJECT** |
+| entry hash | `a891f670c0b537a283335a15` |
+
+**Rationale.** Stage 1 failed: point_in_time. The preregistration says the experiment then says nothing.
+
+| Stage | Status | Checks |
+|---|---|---|
+| 1 DATA INTEGRITY | **FAIL** | failed: point_in_time |
+
+---
+
+## 29. `E38-forward-peer-reading`
+
+> H1_forward_reading: mean IC of the forward gap > 0. One-sided.
+
+| Field | Value |
+|---|---|
+| date | 2026-12-05T22:26:32 |
+| author | Claude, at the owner's request of 2026-12-05: the first of three options proposed -- this window with a strict alpha and a stated exception to the fifteen-year rule -- chosen by the owner ('پیشنهاد اول را اجرا کن') |
+| strategy version | peer-reading-forward-v1 |
+| code hash | `ee0126ecf51d2efdf3d374f7` |
+| git commit | `f18877caaf95b1dc4c0e94cc` |
+| config hash | `44136fa355b3678a1146ad16` |
+| dataset fingerprint | `9c9acc70e5086aea` |
+| universe snapshot | `UNAVAILABLE` |
+| preregistration hash | `5da25a37ea41f05e2eaa0e62` |
+| reproducible | False |
+| **verdict** | **REJECT** |
+| entry hash | `933938a2c3cfe3d1bdf210bb` |
+
+**Rationale.** Stage 1 failed: point_in_time. The preregistration says the experiment then says nothing.
+
+| Stage | Status | Checks |
+|---|---|---|
+| 1 DATA INTEGRITY | **FAIL** | failed: point_in_time |
 
 ---
 
