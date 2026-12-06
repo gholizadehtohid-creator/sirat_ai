@@ -1682,6 +1682,7 @@ function smartMoneyFunnel(c) {
 
 function renderSmartMoney(rep) {
   state.smartMoney = rep;
+  launcherStatus();
 
   const rows = rep.top || [];
   const c = rep.counts || {};
@@ -1855,6 +1856,7 @@ async function loadSmartMoney(force = false) {
 
 function renderGold(rep) {
   state.gold = rep;
+  launcherStatus();
 
   const rows = rep.funds || [];
   const c = rep.counts || {};
@@ -2071,6 +2073,7 @@ function intelColumn(sec) {
 
 function renderIntelligence(rep) {
   state.intel = rep;
+  launcherStatus();
 
   const o = rep.overview || {};
   const bm = o.by_market || {};
@@ -6775,44 +6778,75 @@ function segmentize(select) {
   sync();
 }
 
-/* ---------- the analysis tab as tiles (2026-11-25) ----------
-   Ten folded sections read as ten identical grey bars. They are now a grid
-   of tiles -- an icon, a name, what it shows, and the section's state from
-   the analysis steps -- and the chosen one opens below the grid, alone.
+/* ---------- the analysis tab as a page of its own (2026-12-06) ----------
+   It was ten tiles (2026-11-25): an icon, a name, a line, and the chosen
+   section opened under the grid. The owner then asked for it to look like
+   the fundamental section's page (design «الف»): a banner with the
+   analyses' state, and a large card per analysis -- its picture
+   (static/img/hub/an-*.svg, drawn by tools/hub_art.py), what it shows, one
+   real figure from its loader, and its state. A card opens its section as a
+   page in the cards' place, under a band with the way back and a row of
+   every analysis to move between them. «بنیادی کدال» keeps its own page
+   (SUBNAV, below), whose crumb leads back here.
+
    The <details> stay as they were, so the deep links (?tech=, ?intel=,
    ?indices=) and the guide's "برو به" buttons, which open a fold, still
-   work: opening any one closes the others and marks its tile. */
+   work: opening any one closes the others and turns the tab into its page. */
 
-const LAUNCH_ICONS = {
-  thermo: "M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z",
-  chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
-  factory: "M3 21V10l5 3v-3l5 3v-3l5 3V4h3v17zM7 17h2M12 17h2",
-  money: "M7 7h11l-3-3M17 17H6l3 3",
-  doc: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5",
-  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
-  candle: "M7 3v4M7 17v4M5 7h4v10H5zM17 3v6M17 15v6M15 9h4v6h-4z",
-  radar: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM21 21l-5-5M11 8v6M8 11h6",
-  coin: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 7v10M15 9.5c0-1-1.3-1.8-3-1.8s-3 .8-3 1.8 1.3 1.6 3 1.9 3 .9 3 1.9-1.3 1.8-3 1.8-3-.8-3-1.8",
-  news: "M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5M8 16h3",
-};
+// The two rows of the page: the whole market, then single names and the rest.
+const AN_GROUPS = [
+  { title: "کل بازار", lead: "حال بازار، شاخص‌ها، صنایع و پول",
+    ids: ["evidenceRegime", "evidenceIndices", "evidenceSectors", "evidenceFlow", "evidenceScreen"] },
+  { title: "نمادها، صندوق‌ها و خبر", lead: "هر نماد از نزدیک، و آنچه بیرون از سهام می‌گذرد",
+    ids: ["evidenceCodal", "evidenceTechnical", "evidenceSmartMoney", "evidenceGold", "evidenceIntel"] },
+];
 
-// The tile order is the reading order: the market first, then single names.
 const LAUNCH = {
-  evidenceRegime:     { icon: "thermo", title: "دمای بازار", note: "روند، مشارکت و پهنای بازار", task: "regime" },
-  evidenceIndices:    { icon: "chart", title: "شاخص‌ها", note: "تکنیکال شاخص کل و هم‌وزن", task: "indices" },
-  evidenceSectors:    { icon: "factory", title: "صنایع", note: "بنیادی و تکنیکال هر صنعت", task: "sectors" },
-  evidenceFlow:       { icon: "money", title: "جریان پول", note: "حقیقی و حقوقی هر نماد", task: "flow" },
-  evidenceCodal:      { icon: "doc", title: "بنیادی کدال", note: "صورت‌های مالی، چشم‌انداز و صندوق‌ها", task: "fundamentals" },
-  evidenceScreen:     { icon: "grid", title: "پایش کل بازار", note: "همه‌ی نمادها و دلیل ماندن یا رفتن", task: "screen" },
-  evidenceTechnical:  { icon: "candle", title: "تکنیکال یک نماد", note: "تحلیل نماد، و نمودار کامل با ابزار رسم" },
-  evidenceSmartMoney: { icon: "radar", title: "پویشگر ورود پول", note: "خرید درشت حقیقی در کف قیمت" },
-  evidenceGold:       { icon: "coin", title: "صندوق‌های طلا", note: "تکنیکال و تاریخچه‌ی صندوق‌ها" },
-  evidenceIntel:      { icon: "news", title: "هوش بازار", note: "خبرهای طلا، نفت، دلار و بورس" },
+  evidenceRegime:     { pic: "an-regime", title: "دمای بازار", task: "regime",
+                        note: "روند شاخص، مشارکت و پهنای بازار — یک توصیف، نه زمان‌بندی خرید و فروش" },
+  evidenceIndices:    { pic: "an-indices", title: "شاخص‌ها", task: "indices",
+                        note: "تکنیکال شاخص کل و هم‌وزن، با سطوح و پهنای بازار" },
+  evidenceSectors:    { pic: "an-sectors", title: "صنایع", task: "sectors",
+                        note: "بنیادی و تکنیکال هر صنعت، از تجمیع اعضای آن" },
+  evidenceFlow:       { pic: "an-flow", title: "جریان پول", task: "flow",
+                        note: "خرید و فروش حقیقی و حقوقی هر نماد در جلسه‌های اخیر" },
+  evidenceScreen:     { pic: "an-screen", title: "پایش کل بازار", task: "screen",
+                        note: "همه‌ی نمادها از غربال گذشتند؛ دلیل ماندن یا رفتن هر کدام" },
+  evidenceCodal:      { pic: "an-codal", title: "بنیادی کدال", task: "fundamentals",
+                        note: "صورت‌های مالی، چشم‌انداز سود، رتبه‌بندی و صندوق‌ها" },
+  evidenceTechnical:  { pic: "an-technical", title: "تکنیکال یک نماد",
+                        note: "تحلیل یک نماد، و نمودار کامل با همه‌ی ابزارهای رسم" },
+  evidenceSmartMoney: { pic: "an-smartmoney", title: "پویشگر ورود پول",
+                        note: "خرید درشت حقیقی در کف قیمت، روی کل بازار" },
+  evidenceGold:       { pic: "an-gold", title: "صندوق‌های طلا",
+                        note: "تکنیکال و تاریخچه‌ی صندوق‌های طلا" },
+  evidenceIntel:      { pic: "an-intel", title: "هوش بازار",
+                        note: "خبرهای طلا، نفت، دلار و بورس، دسته‌بندی‌شده" },
 };
 
-function launchIcon(name) {
-  const d = LAUNCH_ICONS[name] || LAUNCH_ICONS.grid;
-  return `<svg viewBox="0 0 24 24" focusable="false"><path d="${d}"/></svg>`;
+// The section ids in page order; a fold added later without an entry above
+// still gets a card, at the end.
+function anIds(groups) {
+  const known = AN_GROUPS.flatMap(g => g.ids).filter(id => groups.some(g => g.id === id));
+  return [...known, ...groups.filter(g => !LAUNCH[g.id]).map(g => g.id)];
+}
+
+function anSpec(id) {
+  return LAUNCH[id] || { title: ($(id)?.querySelector("summary")?.textContent || id).trim(), note: "" };
+}
+
+function anCard(id, n) {
+  const s = anSpec(id);
+  return `<button type="button" class="hub-card an-card fr-unknown" data-target="${esc(id)}" ` +
+    `aria-controls="${esc(id)}">` +
+    `<span class="hc-art" aria-hidden="true">` +
+      (s.pic ? `<img src="${HUB_ART}${esc(s.pic)}.svg" alt="" decoding="async">` : "") +
+      `<span class="hc-num">${num(n, 0)}</span></span>` +
+    `<span class="hc-body"><span class="hc-title">${esc(s.title)}</span>` +
+      `<span class="hc-desc">${esc(s.note || "")}</span>` +
+      `<span class="hc-fig"><strong data-an-fig="${esc(id)}">…</strong><span data-an-unit="${esc(id)}"></span></span>` +
+      `<span class="hc-foot">${STATUS_MARKUP}<span class="hc-go">ورود</span></span></span>` +
+    `</button>`;
 }
 
 function buildLauncher() {
@@ -6820,53 +6854,77 @@ function buildLauncher() {
   if (!panel || $("analysisLauncher")) return;
   const groups = [...panel.querySelectorAll(":scope > details.evidence-group")];
   if (!groups.length) return;
+  const ids = anIds(groups);
+  const extra = ids.filter(id => !AN_GROUPS.some(g => g.ids.includes(id)));
+  const rows = AN_GROUPS.map(g => ({ ...g, ids: g.ids.filter(id => ids.includes(id)) }))
+    .concat(extra.length ? [{ title: "بخش‌های دیگر", lead: "", ids: extra }] : [])
+    .filter(g => g.ids.length);
 
-  // A section added later without an entry above still gets a tile.
-  const ids = [...Object.keys(LAUNCH).filter(id => groups.some(g => g.id === id)),
-               ...groups.filter(g => !LAUNCH[g.id]).map(g => g.id)];
-  const grid = document.createElement("div");
-  grid.className = "launcher";
-  grid.id = "analysisLauncher";
-  grid.innerHTML = ids.map(id => {
-    const spec = LAUNCH[id] || {
-      title: ($(id).querySelector("summary")?.textContent || id).trim(), note: "" };
-    return `<button type="button" class="launch-tile" data-target="${esc(id)}" ` +
-      `aria-controls="${esc(id)}" aria-expanded="false">` +
-      `<span class="lt-icon" aria-hidden="true">${launchIcon(spec.icon)}</span>` +
-      `<span class="lt-text"><span class="lt-title">${esc(spec.title)}</span>` +
-      (spec.note ? `<span class="lt-note">${esc(spec.note)}</span>` : "") +
-      `<span class="lt-status" data-status-for="${esc(id)}"></span></span></button>`;
-  }).join("");
+  // The page: a banner, then the analyses in their two rows.
+  const hub = document.createElement("div");
+  hub.className = "hub an-hub";
+  hub.id = "analysisLauncher";
+  let n = 0;
+  hub.innerHTML =
+    `<div class="hub-hero an-hero">` +
+      `<img class="hub-hero-art" src="${HUB_ART}an-banner.svg" alt="" decoding="async">` +
+      `<div class="hub-hero-text">` +
+        `<span class="an-kicker">فرابین · تحلیل‌ها</span>` +
+        `<h2>تحلیل‌ها</h2>` +
+        `<p>حال کل بازار، صنایع و جریان پول، و هر نماد از نزدیک — یکی را انتخاب کنید.</p>` +
+        `<div class="hub-chips" data-an-chips></div>` +
+      `</div></div>` +
+    rows.map(g =>
+      `<div class="an-row-head"><h3>${esc(g.title)}</h3>` +
+      (g.lead ? `<span>${esc(g.lead)}</span>` : "") + `</div>` +
+      `<div class="hub-grid an-grid">${g.ids.map(id => anCard(id, ++n)).join("")}</div>`).join("");
+
+  // Over an open section: the way back, where this is, and every analysis.
+  const band = document.createElement("div");
+  band.className = "an-bar";
+  band.id = "analysisBand";
+  band.innerHTML =
+    `<div class="hub-band">` +
+      `<img class="hub-band-art" src="${HUB_ART}an-band.svg" alt="" decoding="async">` +
+      `<button type="button" class="hub-back">همه‌ی تحلیل‌ها</button>` +
+      `<nav class="hub-crumb" aria-label="مسیر"><button type="button" class="hub-up">تحلیل‌ها</button>` +
+      `<span aria-hidden="true">›</span><b data-an-crumb></b></nav></div>` +
+    `<div class="an-switch" role="tablist" aria-label="تحلیل‌ها">` +
+      ids.map(id => {
+        const s = anSpec(id);
+        return `<button type="button" role="tab" class="an-sw" data-target="${esc(id)}" ` +
+          `aria-controls="${esc(id)}" aria-selected="false">` +
+          (s.pic ? `<span class="an-sw-pic" aria-hidden="true"><img src="${HUB_ART}${esc(s.pic)}.svg" alt="" decoding="async"></span>` : "") +
+          `<span>${esc(s.title)}</span></button>`;
+      }).join("") +
+    `</div>`;
 
   const title = panel.querySelector(":scope > .section-title");
   if (title) {
-    title.textContent = "تحلیل‌ها — یکی را انتخاب کنید";
-    title.after(grid);
+    title.textContent = "تحلیل‌ها";
+    title.after(hub, band);
   } else {
-    panel.prepend(grid);
+    panel.prepend(hub, band);
   }
-  const hint = document.createElement("p");
-  hint.className = "hint launcher-hint";
-  hint.textContent = "روی یکی از کاشی‌ها بزنید تا همان تحلیل همین‌جا، زیر کاشی‌ها، باز شود.";
-  grid.after(hint);
   panel.classList.add("has-launcher");
 
-  grid.addEventListener("click", (ev) => {
-    const tile = ev.target.closest(".launch-tile");
-    if (!tile) return;
-    const group = $(tile.dataset.target);
+  const open = (id) => {
+    const group = $(id);
     if (!group) return;
-    // A sectioned fold opens as a page of its own, at the top, on its cards.
+    // A sectioned fold opens as its own page, on its cards.
     if (group.classList.contains("has-hub")) { openPage(group); return; }
-    group.open = !group.open;
-    if (group.open) {
-      // Below the grid; bring it up only if it opened out of sight.
-      requestAnimationFrame(() => {
-        if (group.getBoundingClientRect().top > window.innerHeight * 0.7) {
-          group.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
-    }
+    group.open = true;
+    syncLauncher();
+    bringToTop(band);
+  };
+  hub.addEventListener("click", (ev) => {
+    const card = ev.target.closest(".an-card");
+    if (card) open(card.dataset.target);
+  });
+  band.addEventListener("click", (ev) => {
+    if (ev.target.closest(".hub-back, .hub-up")) { leavePage(); return; }
+    const sw = ev.target.closest(".an-sw");
+    if (sw && !$(sw.dataset.target)?.open) open(sw.dataset.target);
   });
 
   groups.forEach(group => group.addEventListener("toggle", () => {
@@ -6884,33 +6942,110 @@ function buildLauncher() {
 }
 
 function syncLauncher() {
-  const grid = $("analysisLauncher");
-  if (!grid) return;
-  let open = "";
-  grid.querySelectorAll(".launch-tile").forEach(tile => {
-    const on = !!$(tile.dataset.target)?.open;
-    if (on) open = tile.dataset.target;
-    tile.classList.toggle("is-on", on);
-    tile.setAttribute("aria-expanded", on ? "true" : "false");
+  const hub = $("analysisLauncher");
+  if (!hub) return;
+  const panel = hub.closest(".tab-panel");
+  const group = panel?.querySelector(":scope > details.evidence-group[open]") || null;
+  const open = group ? group.id : "";
+  // Any open section is a page in the cards' place. A sectioned one (has-hub)
+  // carries its own banner and band; a plain one is put under ours.
+  panel?.classList.toggle("page-open", !!group);
+  panel?.classList.toggle("an-plain", !!group && !group.classList.contains("has-hub"));
+  const crumb = $("analysisBand")?.querySelector("[data-an-crumb]");
+  if (crumb) crumb.textContent = open ? anSpec(open).title : "";
+  $("analysisBand")?.querySelectorAll(".an-sw").forEach(sw => {
+    const on = sw.dataset.target === open;
+    sw.classList.toggle("is-on", on);
+    sw.setAttribute("aria-selected", on ? "true" : "false");
   });
-  document.querySelector(".launcher-hint")?.classList.toggle("hidden", !!open);
-  // A page (a fold with its own cards) takes the tiles' place while open.
-  grid.closest(".tab-panel")?.classList.toggle("page-open",
-    !!(open && $(open)?.classList.contains("has-hub")));
   try { localStorage.setItem("sirat-analysis", open); } catch (e) { /* private mode */ }
 }
 
-// Each tile carries its section's state from the analysis steps (TASKS).
+// The words and mark of an analysis step's state (TASKS) on its card.
+const AN_TASK_WORDS = {
+  running: { state: "busy", word: "در حال تحلیل…" },
+  done: { state: "fresh", word: "آماده" },
+  warn: { state: "behind", word: "با هشدار" },
+  failed: { state: "failed", word: "خطا" },
+};
+
+// Each card's figure and state, from its loader's last answer and the
+// analysis steps. Cheap: reads what is already in `state`, asks nothing.
 function launcherStatus() {
-  document.querySelectorAll(".lt-status[data-status-for]").forEach(node => {
-    const spec = LAUNCH[node.dataset.statusFor];
-    const s = spec && spec.task ? taskState[spec.task] : null;
-    if (!s) { node.textContent = ""; node.className = "lt-status"; return; }
-    const state = ["running", "done", "failed", "warn"].includes(s.state) ? s.state : "queued";
-    node.className = `lt-status is-${state}`;
-    node.textContent = state === "running" ? "در حال تحلیل…" : (s.detail || "");
-    node.title = s.detail || "";
+  const hub = $("analysisLauncher");
+  if (!hub) return;
+  const t = id => taskState[id] || null;
+  const ix = (state.indices?.indices || []).find(i => i.key === "TEDPIX");
+  const screen = String(t("screen")?.count || "").split("/");
+  const figs = {
+    evidenceRegime: state.regime?.available
+      ? [STATUS_FA[state.regime.regime] || state.regime.regime || "—", state.regime.label || "وضعیت بازار"]
+      : null,
+    evidenceIndices: ix && ix.close != null
+      ? [num(ix.close, 0), `شاخص کل · جلسه‌ی ${faDay(ix.last_date, true)}`] : null,
+    evidenceSectors: t("sectors")?.count ? [num(+t("sectors").count, 0), "صنعت تحلیل شد"] : null,
+    evidenceFlow: t("flow")?.count ? [num(+t("flow").count, 0), "نماد سنجیده شد"] : null,
+    evidenceScreen: screen.length === 2
+      ? [`${num(+screen[0], 0)} از ${num(+screen[1], 0)}`, "نماد به تحلیل تکنیکال رسید"] : null,
+    evidenceCodal: t("fundamentals")?.count
+      ? [num(+t("fundamentals").count, 0), "شرکت از صورت‌های کدال امتیاز گرفت"] : null,
+    evidenceTechnical: ["هر نماد", "تحلیل، و نمودار کامل با ابزار رسم"],
+    evidenceSmartMoney: state.smartMoney
+      ? [num((state.smartMoney.top || []).length, 0), "نماد از همه‌ی دروازه‌ها گذشت"]
+      : ["اسکن", "با یک کلیک، روی کل بازار"],
+    evidenceGold: state.gold
+      ? [num((state.gold.funds || []).length, 0), "صندوق طلا تحلیل شد"]
+      : ["تحلیل", "با یک کلیک، همه‌ی صندوق‌های طلا"],
+    evidenceIntel: state.intel?.overview
+      ? [num(state.intel.overview.articles || 0, 0), `خبر در ${num(state.intel.window_hours || 0, 0)} ساعت اخیر`]
+      : null,
+  };
+  hub.querySelectorAll(".an-card").forEach(card => {
+    const id = card.dataset.target;
+    const spec = LAUNCH[id] || {};
+    const fig = figs[id];
+    const big = card.querySelector(`[data-an-fig="${id}"]`);
+    const unit = card.querySelector(`[data-an-unit="${id}"]`);
+    if (big) big.textContent = fig ? fig[0] : "…";
+    if (unit) unit.textContent = fig ? fig[1] : "";
+
+    let w;
+    const s = spec.task ? t(spec.task) : null;
+    if (spec.task) {
+      // The figure says what was done; the words add only what went wrong.
+      const base = (s && AN_TASK_WORDS[s.state]) || { state: "unknown", word: "در صف" };
+      w = { ...base, detail: s && (s.state === "failed" || s.state === "warn") ? (s.detail || "") : "" };
+    } else if (id === "evidenceIntel") {
+      w = state.intel ? { state: "fresh", word: "آماده", detail: "" }
+        : { state: "busy", word: "در حال خواندن…", detail: "" };
+    } else if (id === "evidenceSmartMoney" || id === "evidenceGold") {
+      const done = id === "evidenceGold" ? state.gold : state.smartMoney;
+      w = done ? { state: "fresh", word: "اجرا شد", detail: "" }
+        : { state: "idle", word: "با دکمه‌ی اجرا", detail: "" };
+    } else {
+      w = { state: "idle", word: "همیشه آماده", detail: "" };
+    }
+    ["fr-fresh", "fr-behind", "fr-unknown", "fr-busy", "fr-failed", "fr-idle"]
+      .forEach(c => card.classList.remove(c));
+    card.classList.add(`fr-${w.state}`);
+    card.querySelector(".sb-state").textContent = w.word;
+    card.querySelector(".sb-detail").textContent = w.detail ? ` · ${w.detail}` : "";
+    card.title = `${anSpec(id).title}: ${w.word}${w.detail ? "، " + w.detail : ""}`;
   });
+
+  // The banner's chips: the market's state, how far the steps have come,
+  // and the session the analyses stand on.
+  const chips = [];
+  if (state.regime?.available) {
+    chips.push(`بازار <b>${esc(STATUS_FA[state.regime.regime] || state.regime.regime)}</b>`);
+  }
+  const steps = TASKS.map(x => taskState[x.id]?.state);
+  const done = steps.filter(x => x === "done" || x === "warn").length;
+  chips.push(`<b>${num(done, 0)} از ${num(TASKS.length, 0)}</b> مرحله‌ی تحلیل انجام شد`);
+  if (ix?.last_date) chips.push(`داده تا جلسه‌ی <b>${esc(faDay(ix.last_date, true))}</b>`);
+  if (state.intel?.overview?.articles) chips.push(`<b>${num(state.intel.overview.articles, 0)}</b> خبر خوانده شد`);
+  const box = hub.querySelector("[data-an-chips]");
+  if (box) box.innerHTML = chips.map(c => `<span>${c}</span>`).join("");
 }
 
 /* ---------- the fundamental section as panes (2026-12-06) ----------
@@ -7164,9 +7299,12 @@ let settleQuit = null;
 function settlePage() {
   const panel = document.querySelector('.tab-panel[data-tab="analysis"]');
   if (!panel?.classList.contains("is-active")) return;
-  const page = panel.querySelector(":scope > details.evidence-group.has-hub[open]");
-  if (!page) return;
-  holdUnderTabs(page, panel);
+  const page = panel.querySelector(":scope > details.evidence-group[open]");
+  // No section open: the analyses' own page. A plain section's page starts
+  // at the band over it; a sectioned one at its own banner.
+  const node = !page ? $("analysisLauncher")
+    : page.classList.contains("has-hub") ? page : ($("analysisBand") || page);
+  if (node) holdUnderTabs(node, panel);
 }
 
 // The same hold for any node of a tab: a page, or a whole tab opened from
@@ -7202,14 +7340,14 @@ function openPage(group) {
   bringToTop(group);
 }
 
-// Back to the tiles from a page.
+// Back to the analyses' page from a section.
 function leavePage() {
   const panel = document.querySelector('.tab-panel[data-tab="analysis"]');
-  const open = panel?.querySelector(":scope > details.evidence-group.has-hub[open]");
+  const open = panel?.querySelector(":scope > details.evidence-group[open]");
   if (!open) return false;
   open.open = false;
   syncLauncher();
-  bringToTop(panel.querySelector(":scope > .section-title") || panel);
+  bringToTop($("analysisLauncher") || panel);
   return true;
 }
 
@@ -7664,9 +7802,7 @@ document.querySelector(".home-grid")?.addEventListener("click", (ev) => {
   const tab = card.dataset.open;
   showTab(tab);
   const panel = document.querySelector(`.tab-panel[data-tab="${tab}"]`);
-  const page = tab === "analysis"
-    && panel?.querySelector(":scope > details.evidence-group.has-hub[open]");
-  if (page) settlePage();
+  if (tab === "analysis") settlePage();
   else if (panel) holdUnderTabs(panel, panel);
 });
 

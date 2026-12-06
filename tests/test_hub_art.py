@@ -68,6 +68,38 @@ class HubArtTests(unittest.TestCase):
             with self.subTest(tab=tab):
                 self.assertIn(f'data-tab="{tab}"', html)
 
+    def test_the_analysis_page_names_only_drawn_pictures(self):
+        # The analysis tab as a page (2026-12-06): a card per analysis, each
+        # with its picture, under its own banner and over its band.
+        js = read("static", "js", "panel.js")
+        names = set(re.findall(r'\bpic: "([\w-]+)"', js))
+        self.assertEqual(len(names), 10, names)
+        for name in names | {"an-banner", "an-band"}:
+            with self.subTest(name=name):
+                self.assertIn(f"{name}.svg", hub_art.PICTURES)
+                self.assertTrue(os.path.exists(
+                    os.path.join(ROOT, "static", "img", "hub", f"{name}.svg")))
+        self.assertIn('HUB_ART}an-banner.svg', js)
+        self.assertIn('HUB_ART}an-band.svg', js)
+        texts = re.findall(r"<text[^>]*>([^<]*)</text>", hub_art.an_banner(True))
+        self.assertEqual(sorted(texts), ["MA", "MACD", "RSI"])
+        self.assertEqual(re.findall(r"<text", hub_art.an_banner(False)), [])
+
+    def test_every_fold_of_the_analysis_tab_has_its_card(self):
+        js = read("static", "js", "panel.js")
+        html = read("templates", "dashboard.html")
+        start = html.index('<section class="tab-panel" role="tabpanel" data-tab="analysis">')
+        nxt = html.find('<section class="tab-panel"', start + 10)
+        tab = html[start:nxt if nxt > 0 else None]
+        folds = re.findall(r'<details class="evidence-group" id="(\w+)"', tab)
+        groups = re.search(r"const AN_GROUPS = \[(.*?)\n\];", js, re.S).group(1)
+        in_rows = re.findall(r'"(evidence\w+)"', groups)
+        self.assertEqual(sorted(in_rows), sorted(folds))
+        launch = re.search(r"const LAUNCH = \{(.*?)\n\};", js, re.S).group(1)
+        for fold in folds:
+            with self.subTest(fold=fold):
+                self.assertRegex(launch, rf"\b{fold}:\s*\{{ pic: ")
+
     def test_every_part_of_the_page_is_a_card_of_the_template(self):
         js = read("static", "js", "panel.js")
         html = read("templates", "dashboard.html")

@@ -460,6 +460,313 @@ def home_guide():
 <radialGradient id="lamp" cx="80" cy="56" r="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".4"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>''')
 
 
+# ------------------------------------------------------------------ the analysis tab (2026-12-06)
+# The owner asked for the analysis tab to be designed like the fundamental
+# section's page: a banner and a large illustrated card per analysis. The
+# cards are the same landscape 320 x 170 as that page's, their subject kept
+# within y 18..152 (a card shows them a little wider than drawn).
+
+def _glass(name, x, y, w=104):
+    """A frosted label chip with a small gold rise, as on the first banner."""
+    return (f'<g transform="translate({x},{y})">'
+            f'<rect width="{w}" height="40" rx="10" fill="#ffffff" fill-opacity=".06" '
+            f'stroke="{AZL}" stroke-opacity=".28"/>'
+            f'<text x="{w - 24}" y="25" text-anchor="middle" font-size="13" font-weight="700" '
+            f'fill="#cfe0fb" font-family="Segoe UI, sans-serif">{name}</text>'
+            f'<polyline points="10,29 19,25 28,27 37,18 46,20 55,11" fill="none" stroke="{GOLD}" '
+            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>')
+
+
+def _wave(n, seed, lo, hi, x0, x1):
+    """A seeded oscillator line between y=lo..hi over x0..x1."""
+    rnd = random.Random(seed)
+    out, v = [], 0.5
+    for i in range(n):
+        v = min(.95, max(.05, v + rnd.gauss(0, .16) + (0.5 - v) * .18))
+        out.append((x0 + (x1 - x0) * i / (n - 1), hi - v * (hi - lo)))
+    return out
+
+
+def an_banner(tags_on=True):
+    """The analysis tab's banner: candles inside their band, the average in
+    gold, an oscillator under them and a scanner's rings. Dense on the left;
+    the right is left dark for the title (the page is RTL)."""
+    pts = series(58, 31, bias=.27)
+    body, closes = candles(pts, 30, 860, 172, 36, up=AZL, dn="#41598a",
+                           op_up=.85, op_dn=.75, ratio=.55)
+    mid = smooth(closes, 5)
+    upper = [(x, y - 24) for x, y in mid]
+    lower = [(x, y + 24) for x, y in mid]
+    band = poly(upper) + " " + poly(list(reversed(lower)))
+    osc = _wave(58, 5, 200, 248, 30, 860)
+    grid = "".join(f'<line x1="0" y1="{y}" x2="1200" y2="{y}" stroke="{AZL}" stroke-opacity=".06"/>'
+                   for y in range(30, 190, 36))
+    grid += "".join(f'<line x1="{x}" y1="0" x2="{x}" y2="260" stroke="{AZL}" stroke-opacity=".045"/>'
+                    for x in range(40, 1200, 72))
+    rings = "".join(f'<circle cx="760" cy="96" r="{r}" fill="none" stroke="{AZL}" stroke-opacity="{o}"/>'
+                    for r, o in ((38, .22), (74, .16), (110, .1)))
+    a0, a1 = math.radians(-52), math.radians(-12)
+    sweep = (f'<path d="M760 96 L{760 + 110 * math.cos(a0):.1f} {96 + 110 * math.sin(a0):.1f} '
+             f'A110 110 0 0 1 {760 + 110 * math.cos(a1):.1f} {96 + 110 * math.sin(a1):.1f} Z" fill="url(#sweep)"/>')
+    tags = "".join(_glass(n, x, y) for n, x, y in
+                   [("RSI", 96, 52), ("MACD", 360, 150), ("MA", 610, 36)]) if tags_on else ""
+    end = mid[-1]
+    return doc(1200, 260, f'''<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#081128"/><stop offset=".55" stop-color="{NAVY}"/><stop offset="1" stop-color="#14306a"/></linearGradient>
+<radialGradient id="sun" cx="240" cy="30" r="280" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".26"/><stop offset=".45" stop-color="{GOLD2}" stop-opacity=".07"/><stop offset="1" stop-color="{GOLD2}" stop-opacity="0"/></radialGradient>
+<radialGradient id="sweep" cx="760" cy="96" r="110" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".05"/><stop offset="1" stop-color="{GOLD}" stop-opacity=".28"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse"><stop offset=".45" stop-color="#0b1733" stop-opacity="0"/><stop offset=".78" stop-color="#0b1733" stop-opacity=".92"/><stop offset="1" stop-color="#0b1733"/></linearGradient>
+<filter id="glow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<rect width="1200" height="260" fill="url(#bg)"/><rect width="1200" height="260" fill="url(#sun)"/>
+{grid}{rings}{sweep}
+<polygon points="{band}" fill="{AZL}" fill-opacity=".08"/>
+<polyline points="{poly(upper)}" fill="none" stroke="{AZL}" stroke-opacity=".45" stroke-dasharray="4 4"/>
+<polyline points="{poly(lower)}" fill="none" stroke="{AZL}" stroke-opacity=".45" stroke-dasharray="4 4"/>
+{body}
+<polyline points="{poly(mid)}" fill="none" stroke="{GOLD}" stroke-width="6" stroke-opacity=".45" filter="url(#glow)"/>
+<polyline points="{poly(mid)}" fill="none" stroke="{GOLD}" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="{end[0]:.1f}" cy="{end[1]:.1f}" r="5" fill="{GOLD}"/><circle cx="{end[0]:.1f}" cy="{end[1]:.1f}" r="11" fill="{GOLD}" fill-opacity=".22"/>
+<rect x="24" y="192" width="842" height="62" rx="10" fill="#ffffff" fill-opacity=".03" stroke="{AZL}" stroke-opacity=".14"/>
+<line x1="30" y1="208" x2="860" y2="208" stroke="{DN}" stroke-opacity=".5" stroke-dasharray="5 4"/>
+<line x1="30" y1="240" x2="860" y2="240" stroke="{UP}" stroke-opacity=".5" stroke-dasharray="5 4"/>
+<polyline points="{poly(osc)}" fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="1.8" stroke-linejoin="round"/>
+{tags}<rect width="1200" height="260" fill="url(#fade)"/>''', aspect="xMinYMid slice")
+
+
+def an_regime():
+    """«دمای بازار»: a thermometer beside the market's curve, and its breadth
+    as a bar of risers against fallers."""
+    _, closes = candles(series(30, 41, bias=.3), 116, 300, 112, 34)
+    line = smooth(closes, 2)
+    area = poly(line) + f" {line[-1][0]:.1f},120 {line[0][0]:.1f},120"
+    ticks = "".join(f'<line x1="76" y1="{y}" x2="{84 if i % 2 == 0 else 81}" y2="{y}" stroke="{AZL}" stroke-opacity=".7" stroke-width="1.4"/>'
+                    for i, y in enumerate(range(38, 122, 12)))
+    return frame(f'''<polygon points="{area}" fill="url(#ar)"/>
+<polyline points="{poly(line)}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="{line[-1][0]:.1f}" cy="{line[-1][1]:.1f}" r="4" fill="{GOLD}"/>
+<rect x="48" y="24" width="24" height="112" rx="12" fill="#ffffff" fill-opacity=".08" stroke="{AZL}" stroke-opacity=".6"/>
+<rect x="54" y="52" width="12" height="96" rx="6" fill="url(#merc)"/>
+<circle cx="60" cy="142" r="19" fill="{DN}" stroke="#ffffff" stroke-opacity=".7" stroke-width="2"/>
+<circle cx="54" cy="136" r="5" fill="#ffffff" fill-opacity=".35"/>{ticks}
+<rect x="116" y="134" width="184" height="12" rx="6" fill="{DN}" fill-opacity=".75"/>
+<rect x="116" y="134" width="116" height="12" rx="6" fill="{UP}"/>
+<rect x="226" y="134" width="6" height="12" fill="{UP}"/>
+<circle cx="232" cy="140" r="7.5" fill="#ffffff" stroke="{NAVY}" stroke-width="2"/>''',
+                 defs=f'''
+<linearGradient id="merc" x1="0" y1="52" x2="0" y2="148" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}"/><stop offset="1" stop-color="{DN}"/></linearGradient>
+<linearGradient id="ar" x1="0" y1="34" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".3"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></linearGradient>''')
+
+
+def an_indices():
+    """«شاخص‌ها»: the market index and its equal-weight twin, with an
+    average under them, and their two names."""
+    _, a = candles(series(40, 51, bias=.32), 22, 298, 128, 40)
+    _, b = candles(series(40, 52, bias=.22, vol=1.2), 22, 298, 150, 62)
+    ma = smooth(a, 8)
+    area = poly(a) + f" {a[-1][0]:.1f},156 {a[0][0]:.1f},156"
+    chips = ""
+    for i, (name, col, w) in enumerate([("کل", GOLD, 52), ("هم‌وزن", AZL, 70)]):
+        x = 24 + i * 60
+        chips += (f'<g transform="translate({x},18)"><rect width="{w}" height="24" rx="12" fill="#ffffff" fill-opacity=".09" '
+                  f'stroke="{col}" stroke-opacity=".6"/><circle cx="{w - 13}" cy="12" r="4.5" fill="{col}"/>'
+                  f'<text x="{(w - 18) / 2 + 2:.0f}" y="16.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">{name}</text></g>')
+    return frame(f'''<polygon points="{area}" fill="url(#ia)"/>
+<polyline points="{poly(ma)}" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="4 4"/>
+<polyline points="{poly(b)}" fill="none" stroke="{AZL}" stroke-width="2.2" stroke-linejoin="round"/>
+<polyline points="{poly(a)}" fill="none" stroke="{GOLD}" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="{a[-1][0]:.1f}" cy="{a[-1][1]:.1f}" r="4.5" fill="{GOLD}"/><circle cx="{a[-1][0]:.1f}" cy="{a[-1][1]:.1f}" r="10" fill="{GOLD}" fill-opacity=".22"/>
+<circle cx="{b[-1][0]:.1f}" cy="{b[-1][1]:.1f}" r="4" fill="{AZL}"/>{chips}''',
+                 "#0b1838", "#16336b",
+                 defs=f'<linearGradient id="ia" x1="0" y1="40" x2="0" y2="156" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".22"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></linearGradient>')
+
+
+def an_sectors():
+    """«صنایع»: the market as a map of its industries, each tile risen or
+    fallen, a factory on the largest."""
+    tiles = [(24, 20, 112, 82, UP, .8), (24, 106, 112, 46, DN, .45), (140, 20, 78, 56, UP, .5),
+             (222, 20, 76, 56, DN, .7), (140, 80, 56, 72, UP, .35), (200, 80, 98, 34, UP, .65),
+             (200, 118, 48, 34, DN, .9), (252, 118, 46, 34, "#9fb0cc", .3)]
+    out = ""
+    for x, y, w, h, col, op in tiles:
+        out += (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{col}" fill-opacity="{op}" '
+                f'stroke="#0b1838" stroke-width="2"/>'
+                f'<rect x="{x + w - 8 - min(w * .45, 40):.1f}" y="{y + 8}" width="{min(w * .45, 40):.1f}" height="4" rx="2" fill="#ffffff" fill-opacity=".8"/>')
+    factory = ('<g transform="translate(40,52)" fill="#ffffff" fill-opacity=".9">'
+               '<path d="M0 40 V18 l14 8 V18 l14 8 V18 l14 8 V4 h8 v-4 h6 v4 h2 V40 z"/>'
+               '<rect x="8" y="30" width="6" height="5" fill="#0b1838" fill-opacity=".6"/>'
+               '<rect x="22" y="30" width="6" height="5" fill="#0b1838" fill-opacity=".6"/>'
+               '<rect x="36" y="30" width="6" height="5" fill="#0b1838" fill-opacity=".6"/></g>')
+    arrows = (f'<path d="M168 60 l7 -9 l7 9 z" fill="#ffffff" fill-opacity=".85"/>'
+              f'<path d="M253 46 l7 9 l7 -9 z" fill="#ffffff" fill-opacity=".85"/>')
+    return frame(out + factory + arrows, "#0d1a3e", "#1b3d7d")
+
+
+def an_flow():
+    """«جریان پول»: each session's individual buying above the line and
+    selling under it, and the running sum in gold."""
+    rnd = random.Random(71)
+    bars, run, total = "", [], 0.0
+    for i in range(15):
+        x = 30 + i * 18
+        up = 10 + rnd.random() * 34 + i * .9
+        dn = 8 + rnd.random() * 30
+        total += up - dn
+        bars += (f'<rect x="{x}" y="{92 - up:.1f}" width="11" height="{up:.1f}" rx="2" fill="{UP}" fill-opacity=".85"/>'
+                 f'<rect x="{x}" y="96" width="11" height="{dn:.1f}" rx="2" fill="{DN}" fill-opacity=".7"/>')
+        run.append((x + 5.5, total))
+    lo, hi = min(v for _, v in run), max(v for _, v in run)
+    line = [(x, 140 - (v - lo) / (hi - lo or 1) * 104) for x, v in run]
+    chip = (f'<g transform="translate(24,16)"><rect width="66" height="24" rx="12" fill="#ffffff" fill-opacity=".1" stroke="{UP}" stroke-opacity=".7"/>'
+            f'<circle cx="53" cy="12" r="4.5" fill="{UP}"/>'
+            f'<text x="26" y="16.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">حقیقی</text></g>')
+    return frame(f'''<line x1="24" y1="94" x2="300" y2="94" stroke="#ffffff" stroke-opacity=".45"/>{bars}
+<polyline points="{poly(line)}" fill="none" stroke="{GOLD}" stroke-width="5" stroke-opacity=".3" stroke-linejoin="round"/>
+<polyline points="{poly(line)}" fill="none" stroke="{GOLD}" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="{line[-1][0]:.1f}" cy="{line[-1][1]:.1f}" r="4.5" fill="{GOLD}"/>{chip}''', "#0b1838", "#16336b")
+
+
+def an_codal():
+    """«بنیادی کدال»: a fan of filed statements, their figures and a seal,
+    and the ratios read off them."""
+    rows = "".join(
+        f'<rect x="{150}" y="{66 + i * 12}" width="{60 - (i % 3) * 12}" height="4.5" rx="2.25" fill="#9fb0cc" fill-opacity=".55"/>'
+        f'<rect x="{228}" y="{66 + i * 12}" width="{18 + (i * 5) % 12}" height="4.5" rx="2.25" fill="#9fb0cc" fill-opacity=".85"/>'
+        for i in range(4))
+    bars = "".join(f'<rect x="{152 + i * 15}" y="{148 - h}" width="10" height="{h}" rx="2" fill="{AZ if i < 4 else GOLD}"/>'
+                   for i, h in enumerate([10, 14, 13, 19, 25]))
+    tags = ""
+    for i, name in enumerate(["P/E", "EPS"]):
+        y = 40 + i * 50
+        tags += (f'<g transform="translate(22,{y})"><rect width="84" height="34" rx="9" fill="#ffffff" fill-opacity=".07" stroke="{AZL}" stroke-opacity=".35"/>'
+                 f'<text x="60" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#cfe0fb" font-family="Segoe UI, sans-serif">{name}</text>'
+                 f'<polyline points="9,25 16,21 23,23 30,15 37,17" fill="none" stroke="{GOLD}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>')
+    return frame(f'''<g transform="rotate(-11 200 96)"><rect x="140" y="32" width="122" height="120" rx="8" fill="#ffffff" fill-opacity=".05" stroke="{AZL}" stroke-opacity=".2"/></g>
+<g transform="rotate(-5 200 96)"><rect x="140" y="32" width="122" height="120" rx="8" fill="#ffffff" fill-opacity=".08" stroke="{AZL}" stroke-opacity=".3"/></g>
+<rect x="140" y="32" width="122" height="122" rx="9" fill="#13254f" stroke="{AZL}" stroke-opacity=".6"/>
+<rect x="140" y="32" width="122" height="20" rx="9" fill="{AZ}"/><rect x="140" y="44" width="122" height="8" fill="{AZ}"/>
+<rect x="150" y="39" width="48" height="5" rx="2.5" fill="#ffffff" fill-opacity=".85"/>
+{rows}{bars}
+<circle cx="262" cy="140" r="18" fill="{NAVY}" stroke="{GOLD}" stroke-width="1.6"/>
+<circle cx="262" cy="140" r="13" fill="{GOLD}" fill-opacity=".16" stroke="{GOLD}" stroke-opacity=".6" stroke-dasharray="2 2"/>
+<path d="M255 140 l5 5 l10 -11" fill="none" stroke="{GOLD}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+{tags}<path d="M106 57 C 122 57, 126 70, 140 70" fill="none" stroke="{GOLD}" stroke-opacity=".6" stroke-dasharray="3 3"/>
+<path d="M106 107 C 122 107, 126 96, 140 96" fill="none" stroke="{GOLD}" stroke-opacity=".6" stroke-dasharray="3 3"/>''')
+
+
+def an_screen():
+    """«پایش کل بازار»: every symbol as a tile, run through a filter; the
+    few that pass come out gold."""
+    rnd = random.Random(83)
+    tiles = ""
+    for row in range(6):
+        for col in range(10):
+            x, y = 22 + col * 20, 22 + row * 21
+            r = rnd.random()
+            fill, op = ((GOLD, .95) if r > .93 else (AZ, .75) if r > .72 else ("#ffffff", .1))
+            tiles += f'<rect x="{x}" y="{y}" width="15" height="15" rx="3" fill="{fill}" fill-opacity="{op}"/>'
+    funnel = (f'<path d="M232 34 h76 l-28 40 v40 l-20 12 v-52 z" fill="#ffffff" fill-opacity=".1" stroke="{AZL}" stroke-width="1.6" stroke-linejoin="round"/>'
+              f'<path d="M240 42 h60" stroke="{AZL}" stroke-opacity=".6"/>'
+              f'<path d="M222 70 h10 M222 92 h10" stroke="{AZL}" stroke-opacity=".45" stroke-dasharray="2 3"/>')
+    drops = "".join(f'<rect x="{256 + dx}" y="{134 + dy}" width="12" height="12" rx="3" fill="{GOLD}"/>'
+                    for dx, dy in [(-14, 4), (2, 10), (18, 2)])
+    return frame(tiles + funnel + drops +
+                 f'<path d="M270 128 v4" stroke="{GOLD}" stroke-width="2" stroke-linecap="round"/>',
+                 "#0d1a3e", "#1b3d7d")
+
+
+def an_technical():
+    """«تکنیکال یک نماد»: candles with what a hand draws on them -- a
+    trend line, the supports and resistances, Fibonacci's levels -- and the
+    pencil drawing them."""
+    pts = series(30, 61, bias=.28)
+    body, closes = candles(pts, 20, 300, 146, 34, op_up=.9, op_dn=.85)
+    ys = [y for _, y in closes]
+    top, bot = min(ys), max(ys)
+    fib = "".join(f'<line x1="20" y1="{bot - (bot - top) * f:.1f}" x2="300" y2="{bot - (bot - top) * f:.1f}" '
+                  f'stroke="{AZL}" stroke-opacity=".45" stroke-dasharray="3 4"/>' for f in (.382, .5, .618))
+    lo_i = max(range(0, 10), key=lambda i: ys[i])      # the deepest early close (largest y)
+    lo_j = max(range(14, 24), key=lambda i: ys[i])
+    (x0, y0), (x1, y1) = closes[lo_i], closes[lo_j]
+    slope = (y1 - y0) / (x1 - x0)
+    tx = 292
+    trend = (f'<line x1="{x0:.1f}" y1="{y0 + 6:.1f}" x2="{tx}" y2="{y0 + 6 + slope * (tx - x0):.1f}" '
+             f'stroke="{GOLD}" stroke-width="2.2" stroke-linecap="round"/>'
+             f'<circle cx="{x0:.1f}" cy="{y0 + 6:.1f}" r="3.5" fill="{GOLD}"/><circle cx="{x1:.1f}" cy="{y1 + 6:.1f}" r="3.5" fill="{GOLD}"/>')
+    levels = (f'<line x1="20" y1="{top - 6:.1f}" x2="300" y2="{top - 6:.1f}" stroke="{DN}" stroke-width="1.6"/>'
+              f'<line x1="20" y1="{bot + 8:.1f}" x2="300" y2="{bot + 8:.1f}" stroke="{UP}" stroke-width="1.6"/>')
+    ex, ey = tx, y0 + 6 + slope * (tx - x0)
+    pencil = (f'<g transform="translate({ex:.1f},{ey:.1f}) rotate(-35)">'
+              f'<path d="M0 0 l8 -4 h34 v8 h-34 z" fill="{GOLD}" stroke="#a8761c" stroke-width=".8"/>'
+              f'<path d="M0 0 l8 -4 v8 z" fill="#fde68a"/><rect x="42" y="-4" width="8" height="8" rx="1.5" fill="#e9eef7"/></g>')
+    return frame(fib + levels + body + trend + pencil, "#0b1838", "#16336b")
+
+
+def an_smartmoney():
+    """«پویشگر ورود پول»: a scanner's sweep over a price that has made its
+    floor, and the large buy found at the bottom."""
+    cx, cy = 168, 84
+    rings = "".join(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{AZL}" stroke-opacity="{o}"/>'
+                    for r, o in ((26, .35), (52, .25), (78, .16)))
+    cross = (f'<line x1="{cx - 84}" y1="{cy}" x2="{cx + 84}" y2="{cy}" stroke="{AZL}" stroke-opacity=".18"/>'
+             f'<line x1="{cx}" y1="{cy - 84}" x2="{cx}" y2="{cy + 84}" stroke="{AZL}" stroke-opacity=".18"/>')
+    a0, a1 = math.radians(-70), math.radians(-20)
+    sweep = (f'<path d="M{cx} {cy} L{cx + 78 * math.cos(a0):.1f} {cy + 78 * math.sin(a0):.1f} '
+             f'A78 78 0 0 1 {cx + 78 * math.cos(a1):.1f} {cy + 78 * math.sin(a1):.1f} Z" fill="url(#sw)"/>')
+    price = "20,34 46,42 70,58 92,76 112,96 130,110 148,118 166,121 182,116 200,102 222,88 246,78 272,62 300,50"
+    bx, by = 166, 121
+    vols = "".join(f'<rect x="{x}" y="{150 - h}" width="9" height="{h}" rx="1.5" fill="{AZL}" fill-opacity=".35"/>'
+                   for x, h in [(108, 7), (124, 9), (140, 8), (178, 6), (194, 10)])
+    vols += f'<rect x="{bx - 5}" y="{150 - 22}" width="10" height="22" rx="1.5" fill="{UP}"/>'
+    return frame(f'''{rings}{cross}{sweep}{vols}
+<polyline points="{price}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="{bx}" cy="{by}" r="20" fill="none" stroke="{GOLD}" stroke-opacity=".3"/>
+<circle cx="{bx}" cy="{by}" r="12" fill="none" stroke="{GOLD}" stroke-opacity=".6"/>
+<circle cx="{bx}" cy="{by}" r="5.5" fill="{GOLD}" stroke="#ffffff" stroke-width="1.5"/>''',
+                 defs=f'<radialGradient id="sw" cx="{cx}" cy="{cy}" r="78" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".04"/><stop offset="1" stop-color="{GOLD}" stop-opacity=".42"/></radialGradient>')
+
+
+def an_gold():
+    """«صندوق‌های طلا»: a stack of bullion, a coin, and the fund's rise."""
+    def bar(x, y):
+        return (f'<path d="M{x} {y} h44 l-7 -16 h-30 z" fill="{GOLD}" stroke="#a8761c" stroke-width="1"/>'
+                f'<path d="M{x + 9} {y - 13} h26" stroke="#fff4cc" stroke-opacity=".8" stroke-width="1.4"/>')
+    stack = "".join(bar(x, y) for x, y in [(28, 152), (74, 152), (120, 152), (51, 136), (97, 136), (74, 120)])
+    coin = (f'<circle cx="226" cy="58" r="30" fill="{GOLD}" stroke="#a8761c" stroke-width="1.4"/>'
+            f'<circle cx="226" cy="58" r="22" fill="none" stroke="#fff4cc" stroke-opacity=".85" stroke-width="1.4"/>'
+            f'<path d="M214 66 l7 -8 l6 5 l10 -13" fill="none" stroke="#a8761c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>')
+    rise = "158,140 184,132 204,136 230,118 252,112 274,94 298,80"
+    return frame(f'''<circle cx="226" cy="58" r="46" fill="url(#gh)"/>{coin}
+<polyline points="{rise}" fill="none" stroke="{GOLD}" stroke-width="6" stroke-opacity=".25" stroke-linejoin="round"/>
+<polyline points="{rise}" fill="none" stroke="{GOLD}" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M290 76 l10 3 l-5 9" fill="none" stroke="{GOLD}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+{stack}''', "#0c1838", "#18366f",
+                 defs=f'<radialGradient id="gh" cx="226" cy="58" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".35"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>')
+
+
+def an_intel():
+    """«هوش بازار»: the day's news sheet, read for what moves gold, oil and
+    the dollar."""
+    lines = "".join(f'<rect x="38" y="{y}" width="{w}" height="4.5" rx="2.25" fill="#9fb0cc" fill-opacity=".6"/>'
+                    for y, w in [(98, 96), (108, 88), (118, 98), (128, 70), (138, 90)])
+    sheet = (f'<rect x="26" y="24" width="122" height="130" rx="9" fill="#e9eef7"/>'
+             f'<rect x="26" y="24" width="122" height="130" rx="9" fill="none" stroke="{AZL}" stroke-opacity=".5"/>'
+             f'<rect x="38" y="34" width="70" height="8" rx="4" fill="{NAVY}" fill-opacity=".85"/>'
+             f'<rect x="114" y="34" width="22" height="8" rx="4" fill="{DN}" fill-opacity=".8"/>'
+             f'<rect x="38" y="50" width="98" height="38" rx="5" fill="{AZ}" fill-opacity=".85"/>'
+             f'<polyline points="44,80 58,72 70,76 84,62 98,66 112,56 130,58" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>'
+             + lines.replace("#9fb0cc", NAVY).replace('fill-opacity=".6"', 'fill-opacity=".35"'))
+    coin = (f'<circle cx="250" cy="36" r="17" fill="{GOLD}" stroke="#a8761c" stroke-width="1.2"/>'
+            f'<circle cx="250" cy="36" r="11.5" fill="none" stroke="#fff4cc" stroke-opacity=".8"/>')
+    drop = (f'<path d="M276 70 C 268 82, 262 88, 262 95 a14 14 0 0 0 28 0 C 290 88, 284 82, 276 70 z" fill="#1a1f2e" stroke="{AZL}" stroke-opacity=".7"/>'
+            f'<ellipse cx="271" cy="92" rx="3" ry="5" fill="#ffffff" fill-opacity=".35"/>')
+    dollar = (f'<circle cx="250" cy="134" r="17" fill="{UP}" fill-opacity=".18" stroke="{UP}" stroke-width="1.5"/>'
+              f'<text x="250" y="140" text-anchor="middle" font-size="17" font-weight="700" fill="{UP}" font-family="Segoe UI, sans-serif">$</text>')
+    links = "".join(f'<path d="M148 {y0} C 190 {y0}, 200 {y1}, {x1} {y1}" fill="none" stroke="{GOLD}" stroke-opacity=".65" stroke-dasharray="3 3"/>'
+                    for y0, x1, y1 in [(56, 232, 36), (92, 260, 92), (128, 232, 134)])
+    return frame(links + sheet + coin + drop + dollar, "#0b1838", "#16336b")
+
+
 PICTURES = {
     "banner.svg": lambda: banner(True),
     "band.svg": lambda: banner(False),
@@ -476,6 +783,18 @@ PICTURES = {
     "home-live.svg": home_live,
     "home-analysis.svg": home_analysis,
     "home-guide.svg": home_guide,
+    "an-banner.svg": lambda: an_banner(True),
+    "an-band.svg": lambda: an_banner(False),
+    "an-regime.svg": an_regime,
+    "an-indices.svg": an_indices,
+    "an-sectors.svg": an_sectors,
+    "an-flow.svg": an_flow,
+    "an-codal.svg": an_codal,
+    "an-screen.svg": an_screen,
+    "an-technical.svg": an_technical,
+    "an-smartmoney.svg": an_smartmoney,
+    "an-gold.svg": an_gold,
+    "an-intel.svg": an_intel,
 }
 
 
