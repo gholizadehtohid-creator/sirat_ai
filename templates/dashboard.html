@@ -962,6 +962,11 @@
                placeholder="نماد، مثل وبملت" style="min-width:160px" list="techSymbolList">
         <datalist id="techSymbolList"></datalist>
         <button id="runTechnicalBtn" class="primary">▶ تحلیل</button>
+        <!-- The full chart page: every drawing tool and indicator, and the
+             bot's layers on the price (2026-12-06). panel.js points it at
+             the symbol on screen. -->
+        <a id="techChartLink" class="button" href="/chart" target="_blank" rel="noopener"
+           title="نمودار تمام‌صفحه با ابزارهای رسم، همه‌ی اندیکاتورها و لایه‌های ربات">📈 نمودار کامل</a>
       </div>
     </div>
     <p class="hint">
@@ -970,7 +975,10 @@
       خرید/فروش و یک نردبان اهداف قیمتی می‌آید؛ هر دو <strong>خوانش</strong>‌اند،
       نه لبه‌ی اعتبارسنجی‌شده، و هر دو هشدار خودشان را همراه دارند. یک نماد
       وارد کنید تا آخرین وضعیتش نمایش داده شود؛ صفحه با هیچ نماد پیش‌فرضی باز
-      نمی‌شود.
+      نمی‌شود. «نمودار کامل» همان نماد را در صفحه‌ای تمام‌صفحه باز می‌کند:
+      شمعی یا خطی، همه‌ی ابزارهای رسم و اندیکاتورها (ایچیموکو و بقیه)، و
+      حمایت و مقاومت‌ها، حد ضرر و هدف، فیبوناچی و خطوط روند خودِ ربات روی
+      قیمت. رسم‌ها روی همین لپ‌تاپ ذخیره می‌شوند.
     </p>
 
     <div id="technicalStatus" class="banner is-idle" aria-live="polite" style="margin-top:4px">

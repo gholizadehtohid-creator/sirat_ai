@@ -1,2 +1,5 @@
 # Codal answers stored byte for byte: tests check their exact size.
 tests/fixtures/** binary
+
+# Vendored libraries stored byte for byte: tests check their SHA-256.
+static/vendor/** binary

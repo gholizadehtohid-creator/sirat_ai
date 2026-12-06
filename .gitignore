@@ -149,3 +149,7 @@ data/today_provisional.json
 data/today_provisional.json.tmp
 data/bootstrap_stamp
 data/bootstrap_run.lock
+
+# The reader's own drawings on the technical chart (chart_store.py).
+data/chart_drawings.json
+data/chart_drawings.json.*

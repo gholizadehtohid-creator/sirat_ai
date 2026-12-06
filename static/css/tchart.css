@@ -1,0 +1,313 @@
+/* The full technical chart page (/chart). Loaded after panel.css, whose
+   tokens (surfaces, text, frame, accent, gold) it uses throughout, so both
+   themes follow the panel's. The page is one screen: header, a settings bar,
+   then the drawing tools (right), the chart and the indicator drawer (left). */
+
+.tc-body {
+  height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---------- header ---------- */
+.tc-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border-bottom: var(--frame-w, 1.5px) solid var(--frame, var(--border));
+  background: var(--surface-1);
+  flex-wrap: wrap;
+}
+.tc-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.tc-brand .brand-logo { width: 34px; height: 34px; }
+.tc-word { height: 26px; }
+.tc-search { display: flex; gap: 6px; align-items: center; }
+.tc-search input {
+  width: 150px;
+  font: inherit;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong, var(--border));
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+.tc-search button { padding: 6px 12px; }
+.tc-quote { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.tc-quote .sym { font-size: 18px; font-weight: 800; }
+.tc-quote .name { color: var(--text-secondary); font-size: 13px; }
+.tc-quote .px { font-size: 17px; font-weight: 700; unicode-bidi: plaintext; }
+.tc-quote .chg { font-size: 13px; font-weight: 600; unicode-bidi: plaintext; }
+.tc-quote .chg.up { color: var(--success-text); }
+.tc-quote .chg.down { color: var(--danger-text); }
+.tc-quote .asof { color: var(--text-muted); font-size: 12px; }
+.tc-quote .warn { color: var(--warning-text, #b54708); font-size: 12px; font-weight: 600; }
+.tc-actions { display: flex; gap: 6px; align-items: center; margin-inline-start: auto; }
+.tc-actions button, .tc-actions .button { padding: 6px 10px; font-size: 13px; }
+.tc-saved { color: var(--text-muted); font-size: 12px; min-width: 70px; text-align: left; }
+
+/* ---------- settings bar ---------- */
+.tc-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+}
+.tc-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--frame, var(--border));
+  background: var(--surface-2);
+}
+.tc-seg button {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  border-radius: 8px;
+}
+.tc-seg button[aria-checked="true"] { background: var(--accent); color: #fff; }
+.tc-chip {
+  padding: 4px 11px;
+  font-size: 12.5px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  border: 1px solid var(--frame, var(--border));
+  box-shadow: none;
+}
+.tc-chip[aria-pressed="true"], .tc-chip[aria-expanded="true"] {
+  color: var(--text-primary);
+  border-color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.tc-chip.tc-bot[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+}
+.tc-chip.tc-bot.is-empty { opacity: 0.55; }
+.tc-ind-btn b { font-weight: 700; }
+.tc-sep { width: 1px; align-self: stretch; background: var(--border); margin: 2px 4px; }
+.tc-lbl { color: var(--text-muted); font-size: 12px; }
+
+/* ---------- main area ---------- */
+.tc-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 0;
+  background: var(--page);
+}
+.tc-tools {
+  flex: none;
+  width: 48px;
+  padding: 6px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  background: var(--surface-1);
+  border-inline-end: 1px solid var(--border);
+}
+.tc-tools hr { border: 0; border-top: 1px solid var(--border); margin: 4px 3px; }
+.tc-tool {
+  position: relative;
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 9px;
+}
+.tc-tool:hover { background: var(--surface-3); color: var(--text-primary); }
+.tc-tool.is-on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text-primary); outline: 1.5px solid var(--accent-text); }
+.tc-tool svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tc-tool .more {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  width: 0; height: 0;
+  border-left: 4px solid currentColor;
+  border-top: 4px solid transparent;
+  opacity: 0.6;
+}
+.tc-tool .badge {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+.tc-fly {
+  position: fixed;
+  z-index: 30;
+  min-width: 230px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 12px;
+  border: var(--frame-w, 1.5px) solid var(--frame, var(--border));
+  background: var(--surface-1);
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.45);
+}
+.tc-fly h4 { margin: 4px 8px 6px; font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.tc-fly button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  font-weight: 500;
+  font-size: 13px;
+  text-align: start;
+  color: var(--text-primary);
+}
+.tc-fly button:hover, .tc-fly button.is-on { background: var(--surface-3); }
+.tc-fly svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.tc-stage { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tc-chart { flex: 1; min-height: 0; background: var(--surface-1); }
+/* The bar under the crosshair, in a strip of its own above the chart, so it
+   never covers a line drawn near the top of the price pane. */
+.tc-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-height: 28px;
+  align-items: center;
+  padding: 3px 12px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--grid);
+}
+.tc-legend b { color: var(--text-primary); font-weight: 600; unicode-bidi: plaintext; }
+.tc-legend .up { color: var(--success-text); }
+.tc-legend .down { color: var(--danger-text); }
+
+/* the bar that edits a selected drawing */
+.tc-select {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 12px;
+  border: var(--frame-w, 1.5px) solid var(--frame, var(--border));
+  background: var(--surface-1);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+}
+.tc-select[hidden] { display: none; }
+.tc-select .sw { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid var(--surface-1); box-shadow: 0 0 0 1px var(--frame, var(--border)); }
+.tc-select .sw.is-on { box-shadow: 0 0 0 2px var(--accent-text); }
+.tc-select button.opt { padding: 3px 8px; font-size: 12px; }
+.tc-select button.opt.is-on { border-color: var(--accent-text); }
+.tc-select .name { font-size: 12px; color: var(--text-muted); padding-inline-end: 4px; }
+
+.tc-text-edit { position: absolute; z-index: 9; }
+.tc-text-edit[hidden] { display: none; }
+.tc-text-edit input {
+  width: 240px;
+  font: inherit;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--accent-text);
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.tc-status {
+  position: absolute;
+  inset: 40% 0 auto 0;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 80%;
+  z-index: 6;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--frame, var(--border));
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  text-align: center;
+}
+.tc-status[hidden] { display: none; }
+.tc-status.is-error { color: var(--danger-text); }
+
+/* ---------- indicator drawer ---------- */
+.tc-drawer {
+  flex: none;
+  width: 330px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-1);
+  border-inline-start: 1px solid var(--border);
+}
+.tc-drawer[hidden] { display: none; }
+.tc-drawer-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.tc-drawer-head input { flex: 1; min-width: 0; font: inherit; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); }
+.tc-drawer-head button { padding: 3px 9px; }
+.tc-drawer-body { overflow-y: auto; padding: 6px 10px 20px; }
+.tc-drawer-body h4 { margin: 12px 4px 4px; font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.tc-ind {
+  border-radius: 10px;
+  padding: 6px 8px;
+  margin: 2px 0;
+}
+.tc-ind.is-on { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tc-ind label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+.tc-ind label small { color: var(--text-muted); margin-inline-start: auto; font-size: 11px; direction: ltr; }
+.tc-ind .params { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 26px 2px 0; }
+.tc-ind .params label { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 11px; color: var(--text-muted); }
+.tc-ind .params input {
+  width: 78px;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  direction: ltr;
+}
+.tc-ind .params input.wide { width: 150px; }
+
+/* ---------- footer ---------- */
+.tc-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 14px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
+}
+.tc-credit { white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .tc-body { height: auto; min-height: 100vh; overflow: auto; }
+  .tc-main { min-height: 78vh; }
+  .tc-drawer { position: fixed; inset: auto 0 0 0; width: auto; height: 60vh; z-index: 40; }
+  .tc-quote .name { display: none; }
+}

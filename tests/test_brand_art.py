@@ -14,7 +14,8 @@ import xml.etree.ElementTree as ET
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-PAGES = ("dashboard.html", "welcome.html", "bot_admin.html", "report.html")
+PAGES = ("dashboard.html", "welcome.html", "bot_admin.html", "report.html",
+         "chart.html")
 
 
 def read(*parts):
@@ -100,7 +101,7 @@ class PagesTests(unittest.TestCase):
     def test_the_pages_render(self):
         import app
         client = app.app.test_client()
-        for path in ("/", "/panel"):
+        for path in ("/", "/panel", "/chart"):
             with self.subTest(path=path):
                 body = client.get(path).get_data(as_text=True)
                 self.assertIn('aria-label="فرابین"', body)

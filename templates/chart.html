@@ -1,0 +1,97 @@
+{% from "_wordmark.html" import wordmark -%}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فرابین — نمودار تکنیکال</title>
+<link rel="preload" href="{{ url_for('static', filename='fonts/VazirmatnFD-wght.woff') }}" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/panel.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tchart.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='img/sirat-logo.svg') }}">
+</head>
+<body class="tc-body">
+
+<!-- The full technical chart of one symbol (the owner, 2026-12-06): candles or
+     a line, every drawing tool and indicator, and the bot's own layers. The
+     engine is KLineChart (static/vendor/klinecharts, Apache-2.0); the data
+     comes from /api/chart/*; drawings are kept on this laptop. -->
+<header class="tc-top">
+  <a class="tc-brand" href="/panel" title="بازگشت به پنل">
+    <img class="brand-logo" src="{{ url_for('static', filename='img/sirat-logo.svg') }}" alt="" width="34" height="34">
+    {{ wordmark("chart", "brand-word tc-word") }}
+  </a>
+  <form class="tc-search" id="tcSearch" autocomplete="off">
+    <input id="tcSymbol" type="text" list="tcSymbolList" placeholder="نماد، مثل فولاد" aria-label="نماد">
+    <datalist id="tcSymbolList"></datalist>
+    <button type="submit" class="primary">نمایش</button>
+  </form>
+  <div class="tc-quote" id="tcQuote" aria-live="polite"></div>
+  <div class="tc-actions">
+    <span class="tc-saved" id="tcSaved"></span>
+    <button type="button" id="tcUndo" title="برگرداندن آخرین تغییر رسم‌ها (Ctrl+Z)">↶ برگرداندن</button>
+    <button type="button" id="tcShot" title="ذخیره‌ی تصویر نمودار">⤓ تصویر</button>
+    <button type="button" id="tcFull" title="تمام‌صفحه">⛶</button>
+    <button type="button" id="tcTheme" title="تم روشن یا تیره">◐</button>
+    <a class="button" href="/panel">→ پنل</a>
+  </div>
+</header>
+
+<nav class="tc-bar" aria-label="تنظیمات نمودار">
+  <div class="tc-seg" id="tcType" role="radiogroup" aria-label="نوع نمودار">
+    <button type="button" data-v="candle_solid">شمعی</button>
+    <button type="button" data-v="candle_stroke">شمعی توخالی</button>
+    <button type="button" data-v="heikin_ashi">هیکن‌آشی</button>
+    <button type="button" data-v="ohlc">میله‌ای</button>
+    <button type="button" data-v="line">خطی</button>
+    <button type="button" data-v="area">ناحیه‌ای</button>
+  </div>
+  <div class="tc-seg" id="tcPeriod" role="radiogroup" aria-label="بازه">
+    <button type="button" data-v="D">روزانه</button>
+    <button type="button" data-v="W">هفتگی</button>
+    <button type="button" data-v="M">ماهانه</button>
+  </div>
+  <div class="tc-seg" id="tcAdjust" role="radiogroup" aria-label="تعدیل قیمت">
+    <button type="button" data-v="1" title="قیمت‌ها برای افزایش سرمایه و سود نقدی تعدیل شده‌اند">تعدیل‌شده</button>
+    <button type="button" data-v="0" title="قیمت‌ها همان‌طور که معامله شده‌اند">بدون تعدیل</button>
+  </div>
+  <button type="button" class="tc-chip" id="tcLog" aria-pressed="false" title="محور قیمت لگاریتمی">لگاریتمی</button>
+  <button type="button" class="tc-chip tc-ind-btn" id="tcIndBtn" aria-expanded="false">ƒ اندیکاتورها <b id="tcIndCount"></b></button>
+  <span class="tc-sep" aria-hidden="true"></span>
+  <span class="tc-lbl">لایه‌های ربات:</span>
+  <button type="button" class="tc-chip tc-bot" data-layer="levels" aria-pressed="true">حمایت و مقاومت</button>
+  <button type="button" class="tc-chip tc-bot" data-layer="targets" aria-pressed="true">حد ضرر و هدف</button>
+  <button type="button" class="tc-chip tc-bot" data-layer="fib" aria-pressed="true">فیبوناچی موج آخر</button>
+  <button type="button" class="tc-chip tc-bot" data-layer="trend" aria-pressed="true">خط روند خودکار</button>
+</nav>
+
+<main class="tc-main">
+  <aside class="tc-tools" id="tcTools" aria-label="ابزارهای رسم"></aside>
+  <section class="tc-stage">
+    <div class="tc-legend" id="tcLegend"></div>
+    <div id="tcChart" class="tc-chart" dir="ltr"></div>
+    <div class="tc-select" id="tcSelect" hidden></div>
+    <div class="tc-text-edit" id="tcTextEdit" hidden>
+      <input id="tcTextInput" type="text" maxlength="200" placeholder="متن را بنویسید و Enter بزنید">
+    </div>
+    <div class="tc-status" id="tcStatus" hidden></div>
+  </section>
+  <aside class="tc-drawer" id="tcDrawer" hidden aria-label="اندیکاتورها">
+    <div class="tc-drawer-head">
+      <b>اندیکاتورها</b>
+      <input id="tcIndFilter" type="search" placeholder="جستجو…" aria-label="جستجوی اندیکاتور">
+      <button type="button" id="tcDrawerClose" title="بستن">✕</button>
+    </div>
+    <div class="tc-drawer-body" id="tcIndList"></div>
+  </aside>
+</main>
+
+<footer class="tc-foot" id="tcFoot">
+  <span id="tcNote"></span>
+  <span class="tc-credit">موتور نمودار: KLineChart (مجوز Apache-2.0)</span>
+</footer>
+
+<script src="{{ url_for('static', filename='vendor/klinecharts/klinecharts.min.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/tchart.js') }}"></script>
+</body>
+</html>

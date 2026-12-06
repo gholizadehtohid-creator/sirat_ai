@@ -321,6 +321,126 @@ def structure(df, depth=DEFAULT_DEPTH, legs=6):
 
 
 # ==============================
+# TREND LINES
+# ==============================
+
+# How far back a line's first pivot may sit, in sessions. A line anchored three
+# years ago and still unbroken is usually so shallow it says nothing.
+TRENDLINE_LOOKBACK = 250
+
+# One tolerance for both questions, in percent of the line's value: a close
+# this far through the line does not break it, and a pivot this near it
+# touches it. One percent is a third of the +/-3% daily band.
+TRENDLINE_TOLERANCE_PCT = 1.0
+
+# A line further than this from the last close is drawn nowhere near the
+# price and crowds the chart without informing it.
+TRENDLINE_MAX_DISTANCE_PCT = 25.0
+
+TRENDLINES_PER_SIDE = 2
+
+
+def trendlines(df, depth=DEFAULT_DEPTH, lookback=TRENDLINE_LOOKBACK,
+               tolerance_pct=TRENDLINE_TOLERANCE_PCT,
+               max_distance_pct=TRENDLINE_MAX_DISTANCE_PCT,
+               per_side=TRENDLINES_PER_SIDE):
+    """Rising lines under pivot lows and falling lines over pivot highs that
+    no close has crossed since, for drawing on the chart (owner, 2026-12-06).
+
+    A candidate joins two confirmed pivots of one kind: two lows, the second
+    higher, for a support line; two highs, the second lower, for a resistance
+    line. It runs from the first pivot to the last bar and is kept only if no
+    close on that stretch lies more than `tolerance_pct` beyond it. Its
+    `touches` are the pivots of the same kind within the tolerance of it,
+    its two anchors included. The best lines come first: most touches, then
+    the most recent second anchor, then the longest. A line sharing an anchor
+    with one already kept is the same line redrawn, so it is skipped.
+
+    Price-linear, like the chart. This is a drawing aid, the same kind of
+    object a reader draws by hand; nothing here has been tested as a signal.
+    """
+
+    if df is None or len(df) < depth * 2 + 3:
+        return []
+
+    frame = df.reset_index(drop=True)
+    closes = pd.to_numeric(frame["close"], errors="coerce").to_numpy(dtype=float)
+    last = len(frame) - 1
+    price = closes[last]
+
+    if not math.isfinite(price) or price <= 0:
+        return []
+
+    first = max(0, len(frame) - lookback)
+    pivots = [p for p in swings(frame, depth) if p["index"] >= first]
+    tol = tolerance_pct / 100.0
+
+    def side(kind):
+        points = [p for p in pivots if p["kind"] == kind]
+        rising = kind == "low"
+        found = []
+
+        for a, p in enumerate(points):
+            for q in points[a + 1:]:
+                if rising and q["price"] <= p["price"]:
+                    continue
+                if not rising and q["price"] >= p["price"]:
+                    continue
+
+                slope = (q["price"] - p["price"]) / (q["index"] - p["index"])
+                line = p["price"] + slope * (np.arange(p["index"], last + 1)
+                                             - p["index"])
+                if (line <= 0).any():
+                    continue
+
+                seen = closes[p["index"]:]
+                ok = np.isfinite(seen)
+                if rising and (seen[ok] < line[ok] * (1 - tol)).any():
+                    continue
+                if not rising and (seen[ok] > line[ok] * (1 + tol)).any():
+                    continue
+
+                now = float(line[-1])
+                distance = (now - price) / price * 100.0
+                if abs(distance) > max_distance_pct:
+                    continue
+
+                touches = 0
+                for r in points:
+                    if r["index"] < p["index"]:
+                        continue
+                    at = p["price"] + slope * (r["index"] - p["index"])
+                    if abs(r["price"] - at) <= at * tol:
+                        touches += 1
+
+                found.append({
+                    "kind": "support" if rising else "resistance",
+                    "from": {"date": p["date"], "price": float(p["price"])},
+                    "to": {"date": q["date"], "price": float(q["price"])},
+                    "touches": touches,
+                    "value_now": round(now, 2),
+                    "distance_pct": round(distance, 2),
+                    "slope_pct_per_session": round(slope / now * 100.0, 3),
+                    "_anchors": (p["index"], q["index"]),
+                    "_span": q["index"] - p["index"],
+                })
+
+        found.sort(key=lambda c: (-c["touches"], -c["_anchors"][1], -c["_span"]))
+
+        kept, used = [], set()
+        for line in found:
+            if used.intersection(line["_anchors"]):
+                continue
+            used.update(line["_anchors"])
+            kept.append({k: v for k, v in line.items() if not k.startswith("_")})
+            if len(kept) >= per_side:
+                break
+        return kept
+
+    return side("low") + side("high")
+
+
+# ==============================
 # HEADROOM -- THE MEASURABLE QUESTION
 # ==============================
 

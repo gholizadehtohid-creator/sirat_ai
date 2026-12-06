@@ -848,6 +848,100 @@ def api_technical():
     return jsonify(report)
 
 
+@app.route("/chart")
+def chart_page():
+    """The full technical chart of one symbol (the owner, 2026-12-06): candles
+    or a line, every drawing tool and indicator, and the bot's own layers.
+    /chart?symbol=فولاد opens on that symbol. See chart_data.py."""
+
+    return render_template("chart.html")
+
+
+def _chart_symbol():
+    symbol = (request.args.get("symbol", type=str) or "").strip()
+    return symbol or None
+
+
+@app.route("/api/chart/bars")
+def api_chart_bars():
+    """Every traded bar of one symbol, adjusted unless adj=0."""
+
+    symbol = _chart_symbol()
+    if not symbol:
+        return jsonify({"error": "a symbol (نماد) is required"}), 400
+    adjusted = request.args.get("adj", "1") != "0"
+
+    import chart_data
+    key = cache_key("chart-bars", data_version(), symbol, adjusted)
+    report = memoise(key, lambda: chart_data.bars(symbol, adjusted=adjusted))
+    if isinstance(report, dict) and report.get("error"):
+        return jsonify(report), 404
+    return jsonify(report)
+
+
+@app.route("/api/chart/layers")
+def api_chart_layers():
+    """The bot's layers over one symbol's chart: levels, stop and targets,
+    the last swing's Fibonacci, the automatic trend lines."""
+
+    symbol = _chart_symbol()
+    if not symbol:
+        return jsonify({"error": "a symbol (نماد) is required"}), 400
+    params = wanted_params()
+
+    import chart_data
+    key = cache_key("chart-layers", data_version(), symbol, params_key(params))
+    report = memoise(key, lambda: chart_data.layers(symbol, params=params))
+    if isinstance(report, dict) and report.get("error"):
+        return jsonify(report), 404
+    return jsonify(report)
+
+
+@app.route("/api/chart/drawings", methods=["GET", "POST"])
+def api_chart_drawings():
+    """The reader's drawings on one symbol's chart, kept on this laptop
+    (chart_store.py). GET ?symbol=&adj=; POST {symbol, adj, drawings}."""
+
+    import chart_store
+
+    posting = request.method == "POST"
+    body = (request.get_json(silent=True) or {}) if posting else {}
+    if not isinstance(body, dict):
+        return jsonify({"error": "a JSON object is required"}), 400
+    symbol = (str(body.get("symbol") or "") if posting
+              else (_chart_symbol() or "")).strip()
+    if not symbol:
+        return jsonify({"error": "a symbol (نماد) is required"}), 400
+    adjusted = (body.get("adj") is not False if posting
+                else request.args.get("adj", "1") != "0")
+
+    instrument = technical.resolve_symbol(symbol)
+    if instrument is None:
+        return jsonify({"error": "unknown symbol", "symbol": symbol}), 404
+    key = chart_store.key_for(instrument["ins_code"], adjusted)
+
+    try:
+        if request.method == "POST":
+            kept = chart_store.put_drawings(key, body.get("drawings") or [])
+            return jsonify({"saved": kept, "key": key})
+        return jsonify({"drawings": chart_store.get_drawings(key), "key": key})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/chart/settings", methods=["GET", "POST"])
+def api_chart_settings():
+    """The chart's own settings (type, period, indicators, layers), kept on
+    this laptop with the drawings."""
+
+    import chart_store
+
+    if request.method == "POST":
+        body = request.get_json(silent=True) or {}
+        return jsonify({"settings": chart_store.put_settings(body.get("settings"))})
+    return jsonify({"settings": chart_store.get_settings()})
+
+
 @app.route("/api/technical/top")
 def api_technical_top():
     """The top-N names by the platform's technical score, over the liquid

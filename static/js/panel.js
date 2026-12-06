@@ -1325,6 +1325,13 @@ function renderTechnicalTargets(tg, signal) {
 function renderTechnical(rep) {
   state.technical = rep;
 
+  // The full chart page opens on the symbol this card is showing.
+  const chartLink = $("techChartLink");
+  if (chartLink) {
+    chartLink.href = rep && rep.symbol
+      ? `/chart?symbol=${encodeURIComponent(rep.symbol)}` : "/chart";
+  }
+
   const clear = () => {
     TECHNICAL_CHARTS.forEach(id => {
       const n = $(id);
@@ -6781,7 +6788,7 @@ const LAUNCH = {
   evidenceFlow:       { icon: "money", title: "جریان پول", note: "حقیقی و حقوقی هر نماد", task: "flow" },
   evidenceCodal:      { icon: "doc", title: "بنیادی کدال", note: "صورت‌های مالی، چشم‌انداز و صندوق‌ها", task: "fundamentals" },
   evidenceScreen:     { icon: "grid", title: "پایش کل بازار", note: "همه‌ی نمادها و دلیل ماندن یا رفتن", task: "screen" },
-  evidenceTechnical:  { icon: "candle", title: "تکنیکال یک نماد", note: "نماد را بنویسید و تحلیل کنید" },
+  evidenceTechnical:  { icon: "candle", title: "تکنیکال یک نماد", note: "تحلیل نماد، و نمودار کامل با ابزار رسم" },
   evidenceSmartMoney: { icon: "radar", title: "پویشگر ورود پول", note: "خرید درشت حقیقی در کف قیمت" },
   evidenceGold:       { icon: "coin", title: "صندوق‌های طلا", note: "تکنیکال و تاریخچه‌ی صندوق‌ها" },
   evidenceIntel:      { icon: "news", title: "هوش بازار", note: "خبرهای طلا، نفت، دلار و بورس" },
