@@ -100,6 +100,22 @@ class HubArtTests(unittest.TestCase):
             with self.subTest(fold=fold):
                 self.assertRegex(launch, rf"\b{fold}:\s*\{{ pic: ")
 
+    def test_the_home_card_of_the_analysis_tab_names_every_analysis(self):
+        # 2026-12-06: the home card read «وضعیت بازار، شاخص‌ها، صنایع، بنیادی
+        # کدال و …» and left «تکنیکال یک نماد» and five others out, while the
+        # tab itself showed all ten. Its names now come from the list the
+        # tab's page is built from, so the two cannot drift apart again.
+        html = read("templates", "dashboard.html")
+        js = read("static", "js", "panel.js")
+        card = re.search(r'<button type="button" class="home-card[^"]*" data-open="analysis">(.*?)</button>',
+                         html, re.S).group(1)
+        self.assertIn('data-home-subs="analysis"', card)
+        self.assertNotIn("hm-desc", card)    # no hand-written list to fall behind
+        fn = re.search(r"function homeAnalysisList\(\) \{(.*?)\n\}", js, re.S).group(1)
+        self.assertIn("anIds(", fn)
+        self.assertIn("anSpec(", fn)
+        self.assertIn("homeAnalysisList();", js)
+
     def test_every_part_of_the_page_is_a_card_of_the_template(self):
         js = read("static", "js", "panel.js")
         html = read("templates", "dashboard.html")

@@ -6908,23 +6908,14 @@ function buildLauncher() {
   }
   panel.classList.add("has-launcher");
 
-  const open = (id) => {
-    const group = $(id);
-    if (!group) return;
-    // A sectioned fold opens as its own page, on its cards.
-    if (group.classList.contains("has-hub")) { openPage(group); return; }
-    group.open = true;
-    syncLauncher();
-    bringToTop(band);
-  };
   hub.addEventListener("click", (ev) => {
     const card = ev.target.closest(".an-card");
-    if (card) open(card.dataset.target);
+    if (card) openAnalysis(card.dataset.target);
   });
   band.addEventListener("click", (ev) => {
     if (ev.target.closest(".hub-back, .hub-up")) { leavePage(); return; }
     const sw = ev.target.closest(".an-sw");
-    if (sw && !$(sw.dataset.target)?.open) open(sw.dataset.target);
+    if (sw && !$(sw.dataset.target)?.open) openAnalysis(sw.dataset.target);
   });
 
   groups.forEach(group => group.addEventListener("toggle", () => {
@@ -6939,6 +6930,21 @@ function buildLauncher() {
   } catch (e) { /* private mode */ }
   syncLauncher();
   launcherStatus();
+}
+
+// One analysis as the tab's page: from its card, from the row over an open
+// one, or from its name on the home page's card. The others close first, so
+// the page never stands on two folds while their toggle events are pending.
+function openAnalysis(id) {
+  const group = $(id);
+  if (!group) return;
+  group.parentElement?.querySelectorAll(":scope > details.evidence-group[open]")
+    .forEach(other => { if (other !== group) other.open = false; });
+  // A sectioned fold opens as its own page, on its cards.
+  if (group.classList.contains("has-hub")) { openPage(group); return; }
+  group.open = true;
+  syncLauncher();
+  bringToTop($("analysisBand") || group);
 }
 
 function syncLauncher() {
@@ -7783,12 +7789,14 @@ function renderHomeStates() {
   const steps = TASKS.map(t => taskState[t.id]?.state);
   const done = steps.filter(x => x === "done" || x === "warn").length;
   const failed = steps.filter(x => x === "failed").length;
-  homeFigure("analysis", `${num(done, 0)} از ${num(TASKS.length, 0)}`, "مرحله‌ی تحلیل انجام شد");
+  // The card's room went to the names of its analyses (homeAnalysisList):
+  // how far the steps have come is said in its state line instead.
+  const far = `${num(done, 0)} از ${num(TASKS.length, 0)}`;
   homeState("analysis", steps.includes("running")
-    ? { state: "busy", word: "در حال تحلیل…", detail: "" }
+    ? { state: "busy", word: "در حال تحلیل…", detail: far }
     : failed ? { state: "failed", word: "خطا", detail: `${num(failed, 0)} مرحله انجام نشد` }
     : done === TASKS.length ? { state: "fresh", word: "آماده", detail: "همه‌ی مراحل انجام شد" }
-    : { state: "unknown", word: "در صف", detail: "" });
+    : { state: "unknown", word: "در صف", detail: far });
   homeState("guide", { state: "idle", word: "همیشه در دسترس", detail: "" });
 }
 
@@ -7801,6 +7809,13 @@ document.querySelector(".home-grid")?.addEventListener("click", (ev) => {
   if (!card) return;
   const tab = card.dataset.open;
   showTab(tab);
+  // A name on the analysis card opens that analysis, not the page of all.
+  const sub = ev.target.closest(".hm-sub[data-an]");
+  if (sub && tab === "analysis") {
+    openAnalysis(sub.dataset.an);
+    settlePage();
+    return;
+  }
   const panel = document.querySelector(`.tab-panel[data-tab="${tab}"]`);
   if (tab === "analysis") settlePage();
   else if (panel) holdUnderTabs(panel, panel);
@@ -7825,6 +7840,20 @@ if ($("homeChart") && "ResizeObserver" in window) {
     homeResize = setTimeout(drawHomeChart, 200);
   });
 }
+
+// The analysis card names every analysis of its tab, in the tab page's own
+// order and words (anIds, anSpec: the same AN_GROUPS and LAUNCH). Its line
+// of four names and "…" had left «تکنیکال یک نماد» and five others out
+// (owner, 2026-12-06). Each name opens its analysis.
+function homeAnalysisList() {
+  const box = document.querySelector('[data-home-subs="analysis"]');
+  const panel = document.querySelector('.tab-panel[data-tab="analysis"]');
+  if (!box || !panel) return;
+  const ids = anIds([...panel.querySelectorAll(":scope > details.evidence-group")]);
+  box.innerHTML = ids.map(id =>
+    `<span class="hm-sub" data-an="${esc(id)}">${esc(anSpec(id).title)}</span>`).join("");
+}
+homeAnalysisList();
 homeReady = true;
 
 let resizeTimer;
