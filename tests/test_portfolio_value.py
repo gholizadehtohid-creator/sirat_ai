@@ -205,6 +205,14 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(self.match("معدنی و صنعتی گل گهر (حق تقدم)"), ("golgohar_r", "name"))
         self.assertEqual(self.match("سنگ اهن گل گهر (حق تقدم)"), ("sang", "underlying"))
 
+    def test_every_right_spelling_reaches_its_share_and_ends(self):
+        # «ح .» and the ZWNJ spelling used to read as a right again after the
+        # strip, and recursed until RecursionError took the fund report down.
+        self.assertEqual(self.match("ح . سنگ اهن گل گهر"), ("sang", "underlying"))
+        self.assertEqual(self.match("سنگ اهن گل گهر (حق‌تقدم)"), ("sang", "underlying"))
+        self.assertEqual(self.match("ح . شرکتی که فهرست نیست"), (None, None))
+        self.assertEqual(self.match("حق‌تقدم شرکتی که فهرست نیست"), (None, None))
+
     def test_a_shared_word_and_the_same_price(self):
         self.assertEqual(self.match("شرکت مارون پتروشیمی بندر", 30_000)[0], "marun")
 

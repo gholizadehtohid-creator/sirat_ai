@@ -3450,6 +3450,8 @@ a.button {
 .home-index .hi-label { color: #cfd8e6; font-size: 13px; }
 .home-index strong { color: #fff; font-size: 25px; font-weight: 800; line-height: 1.25; }
 .home-index .hi-date { color: #9fb0cc; font-size: 12px; }
+.home-index .hi-prov { color: #f7c948; font-size: 11px; font-weight: 700; padding: 1px 8px;
+  border: 1px solid rgba(247, 201, 72, .45); border-radius: 999px; }
 .home .hi-up { color: #3ccb7f; font-weight: 800; font-style: normal; }
 .home .hi-down { color: #f27a7a; font-weight: 800; font-style: normal; }
 .home-index .hi-up, .home-index .hi-down { font-size: 15px; }

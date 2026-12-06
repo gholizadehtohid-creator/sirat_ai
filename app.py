@@ -1048,9 +1048,30 @@ def api_smart_money_history():
                     "signals": store.recent_signals(limit=limit)})
 
 
-_SESSION_PROBE = {"at": 0.0, "value": None}
+_SESSION_PROBE = {"at": 0.0, "value": None, "started": None, "done": None}
 _SESSION_LOCK = threading.Lock()
 SESSION_PROBE_TTL = 60.0
+# The very first probe of a panel start is waited for this long at most;
+# after that the page gets "pending" and asks again (2026-12-06).
+SESSION_PROBE_FIRST_WAIT = 8.0
+# A probe still running after this is taken for hung (requests can outlive
+# their timeout: requests-hang-past-timeout) and another may start.
+SESSION_PROBE_STUCK = 300.0
+
+
+def _run_session_probe(done):
+    import market_session
+
+    try:
+        value = market_session.is_trading_now()
+    except Exception as exc:                                    # noqa: BLE001
+        value = {"trading": None, "traded": None, "last_trade": None,
+                 "reason": "%s: %s" % (type(exc).__name__, str(exc)[:120])}
+    with _SESSION_LOCK:
+        if _SESSION_PROBE["done"] is done:
+            _SESSION_PROBE.update(at=time.monotonic(), value=value,
+                                  started=None, done=None)
+    done.set()
 
 
 def _session_probe():
@@ -1060,22 +1081,41 @@ def _session_probe():
     and every /api/live called it -- the summary tab and the live tab both,
     on every load -- so an unreachable exchange stalled the first card and
     each page view sent traffic to a host that blocks bursts (found
-    2026-11-11). Concurrent callers wait for the one probe in flight.
-    """
+    2026-11-11).
 
-    import market_session
+    The probe runs in the background and the caller gets the last answer at
+    once, with its age (`probed_seconds_ago`): a slow exchange held
+    /api/live for 36 s on 2026-12-06, and the live card with it. Only the
+    first probe after a start is waited for, SESSION_PROBE_FIRST_WAIT at
+    most; past that the answer is `pending` -- "not known yet", which is
+    neither open nor closed -- and the page asks again.
+    """
 
     with _SESSION_LOCK:
         now = time.monotonic()
-        if _SESSION_PROBE["value"] is not None and                 now - _SESSION_PROBE["at"] < SESSION_PROBE_TTL:
-            return _SESSION_PROBE["value"]
-        try:
-            value = market_session.is_trading_now()
-        except Exception as exc:                                # noqa: BLE001
-            value = {"trading": None, "traded": None, "last_trade": None,
-                     "reason": "%s: %s" % (type(exc).__name__, str(exc)[:120])}
-        _SESSION_PROBE.update(at=now, value=value)
-        return value
+        value = _SESSION_PROBE["value"]
+        fresh = value is not None and now - _SESSION_PROBE["at"] < SESSION_PROBE_TTL
+        started = _SESSION_PROBE["started"]
+        running = started is not None and now - started < SESSION_PROBE_STUCK
+        if not fresh and not running:
+            done = threading.Event()
+            _SESSION_PROBE.update(started=now, done=done)
+            threading.Thread(target=_run_session_probe, args=(done,),
+                             name="session-probe", daemon=True).start()
+        done = _SESSION_PROBE["done"]
+
+    if value is None and done is not None:
+        done.wait(SESSION_PROBE_FIRST_WAIT)
+        with _SESSION_LOCK:
+            value = _SESSION_PROBE["value"]
+
+    if value is None:
+        return {"trading": None, "traded": None, "last_trade": None,
+                "pending": True,
+                "reason": "the exchange has not answered yet; asked in the background"}
+    with _SESSION_LOCK:
+        age = time.monotonic() - _SESSION_PROBE["at"]
+    return dict(value, probed_seconds_ago=round(age))
 
 
 @app.route("/api/live")
@@ -1272,6 +1312,22 @@ def api_commodities():
 WELCOME_INDEX_SESSIONS = 120
 
 
+def _welcome_provisional(index):
+    """Today's TEDPIX from today_provisional, newer than the stored series'
+    last session, or None: {"session", "fetched_at", "close", "change_pct"}."""
+
+    prov = _provisional("indices")
+    if not prov:
+        return None
+    tedpix = (prov.get("indices") or {}).get("TEDPIX") or {}
+    if not tedpix.get("value"):
+        return None
+    if index and str(prov.get("session") or "") <= str(index.get("date") or ""):
+        return None
+    return {"session": prov.get("session"), "fetched_at": prov.get("fetched_at"),
+            "close": tedpix.get("value"), "change_pct": tedpix.get("change_pct")}
+
+
 @app.route("/api/welcome")
 def api_welcome():
     """The figures the welcome page shows: the index with its last sessions,
@@ -1316,7 +1372,13 @@ def api_welcome():
         return out
 
     try:
-        return jsonify(memoise(cache_key("welcome", data_version()), build))
+        out = dict(memoise(cache_key("welcome", data_version()), build))
+        # Today's index from the overview while the official series lacks it
+        # (the owner, 2026-12-06: the home page showed yesterday's session
+        # hours after today's close). Display only, labelled «موقت»; outside
+        # the memoised part, as it changes on its own schedule.
+        out["provisional"] = _welcome_provisional(out.get("index"))
+        return jsonify(out)
     except Exception as exc:                                    # noqa: BLE001
         return handle_error(exc)
 

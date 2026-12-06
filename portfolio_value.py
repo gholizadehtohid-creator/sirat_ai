@@ -232,8 +232,10 @@ def match(row, period_closes, index=None):
     return found
 
 
-def _match(row, period_closes, index):
+def _match(row, period_closes, index, as_share=False):
     key, is_right = name_key(row.get("name"))
+    if as_share:
+        is_right = False
     if not key:
         return None, None
     vps = row.get("value_per_share")
@@ -290,10 +292,18 @@ def _match(row, period_closes, index):
 
 
 def _underlying(row, period_closes, index):
-    """The share a right (حق تقدم) is a right to."""
+    """The share a right (حق تقدم) is a right to.
 
-    return _match(dict(row, name=_RIGHTS.sub(" ", row.get("name") or ""),
-                       value_per_share=None), period_closes, index)
+    Matched as a share under the same folded name: name_key already drops
+    every right marker it recognises («حق تقدم», «حق‌تقدم», a leading «ح .»).
+    This used to strip the raw name with _RIGHTS instead, which misses the
+    ZWNJ spelling and the «ح .» prefix; such a name still read as a right,
+    came back here, and recursed until the stack ran out -- and the whole
+    fund report failed with it (RecursionError, 2026-12-06).
+    """
+
+    return _match(dict(row, value_per_share=None), period_closes, index,
+                  as_share=True)
 
 
 # ==============================

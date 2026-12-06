@@ -753,6 +753,58 @@ def retry_deferred(wait=None, retries=None, until=None, now=None, sleep=None):
     return made
 
 
+# A held step's next try is waited for only this long at most: a component
+# held for hours (its MAX_AGE, not a deferral) is not worth the evening.
+HELD_WAIT_MAX = timedelta(minutes=50)
+# How many such waits one scheduled run makes: on a weekday holiday the
+# index stays "behind" all evening, and each round holds the evening's
+# other steps back by one retry interval.
+HELD_ROUNDS = 2
+
+
+def wait_for_held(report, until=None, now=None, sleep=None):
+    """Wait for the next try of a session step held back by a recent attempt.
+
+    Returns True when it waited and the run should plan its fetch again,
+    False when there was nothing to wait for: no session step behind, no
+    next try, or one past HELD_WAIT_MAX or the cut-off.
+
+    The 19:00 scheduled run of 2026-12-05 found the index a session behind
+    but "tried recently" -- the panel's keeper had asked minutes before --
+    printed "nothing to fetch" and exited 0. Every later step of the evening
+    then ran on the session before: the market P/E stayed on 12-02 and the
+    12-05 forward entry was lost. The run now waits for that try and goes on
+    to its usual fetch, where retry_deferred takes over. Checked against the
+    wall clock in short slices, like retry_deferred (the 11-10 stall).
+    """
+
+    until = until or SCHEDULED_RETRY_UNTIL
+    now = now or datetime.now
+    sleep = sleep or time.sleep
+    held = [name for name, s in report.items()
+            if s.get("session") and s.get("behind") and s.get("next_try")]
+    tries = [_parse(report[name]["next_try"]) for name in held]
+    tries = [t for t in tries if t is not None]
+    if not tries:
+        return False
+    # Local wall time, as `now` gives it; a few seconds past the try itself.
+    due = (min(tries).astimezone().replace(tzinfo=None)
+           + timedelta(seconds=5))
+    start = now()
+    due = max(due, start)
+    if (due - start > HELD_WAIT_MAX or (due.hour, due.minute) > until
+            or due.date() != start.date()):
+        print("held: %s behind, tried recently; the next try (%s) is past "
+              "this run's wait, so it is left to the next run"
+              % (", ".join(held), due.strftime("%H:%M")), flush=True)
+        return False
+    print("held: %s behind, tried recently; waiting for the next try at %s"
+          % (", ".join(held), due.strftime("%H:%M")), flush=True)
+    while now() < due:
+        sleep(min(30.0, max(0.0, (due - now()).total_seconds())))
+    return True
+
+
 def _mark_fetched(name):
     """Record a successful fetch, so a retry is paced by attempts not by age.
 
@@ -1880,6 +1932,21 @@ if __name__ == "__main__":
 
     if "--status" in sys.argv:
         raise SystemExit(0)
+
+    # Held back by a recent attempt (the panel's keeper, minutes before):
+    # wait for that try rather than leave the evening on the session before
+    # (wait_for_held, 2026-12-05). Should the keeper take the try first, its
+    # run is waited for too; a second round covers one that deferred again.
+    rounds = 0
+    while (rounds < HELD_ROUNDS and not force and "--no-retry" not in sys.argv
+           and not any(s["needs_fetch"] for s in report.values())
+           and wait_for_held(report)):
+        rounds += 1
+        wait_for_other_run()
+        report = status(fresh=True)
+        for name, state in report.items():
+            if state["needs_fetch"]:
+                print(f"  {name:<10} due now  {state['detail']}", flush=True)
 
     if not any(s["needs_fetch"] for s in report.values()) and not force:
         # "Everything is present and current" was printed over a table that

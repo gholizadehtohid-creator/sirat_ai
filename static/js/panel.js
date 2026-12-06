@@ -3821,6 +3821,7 @@ function noticeDelivered(p) {
     if (loadedTabs.has("market")) loadMarketflow();
     if (loadedTabs.has("summary")) renderToday();
     if (loadedTabs.has("analysis")) loadIndices();
+    if (loadedTabs.has("home")) loadHome();
   }
   provKey = key;
 }
@@ -6353,6 +6354,11 @@ on("importCodalBtn", "click", () =>
 const LIVE_STALE_MINUTES = 60;
 
 const LIVE_POLL_MS = 60000;
+// /api/live answers "pending" until the exchange's first answer after a
+// panel start is in; the page asks again this often, this many times.
+const LIVE_PENDING_MS = 10000;
+const LIVE_PENDING_TRIES = 6;
+let livePendingTries = 0;
 
 let liveTimer = null;
 
@@ -6444,15 +6450,25 @@ async function loadLive() {
   } else if (s.trading === false) {
     kind = "";
     headline = "جلسه در حال اجرا نیست";
+  } else if (s.pending) {
+    // The panel asks the exchange in the background (2026-12-06); its first
+    // answer after a start is not in yet. Asked again shortly, a few times.
+    kind = "";
+    headline = "وضعیت جلسه در حال پرسش از بورس است";
+    if ((livePendingTries += 1) <= LIVE_PENDING_TRIES) {
+      setTimeout(() => { if (!document.hidden) loadLive(); }, LIVE_PENDING_MS);
+    }
   } else {
     kind = "is-error";
     headline = "وضعیت جلسه نامعلوم است — فید خوانده نشد";
   }
+  if (!s.pending) livePendingTries = 0;
 
   // market_session returns its reason in English because it is a library and
   // that string goes to logs. The panel is read in Persian, so the figure is
   // restated here rather than echoed.
-  let detail = (s.traded === null || s.traded === undefined)
+  let detail = s.pending ? "پاسخ تا چند ثانیه‌ی دیگر می‌رسد"
+    : (s.traded === null || s.traded === undefined)
     ? esc(s.reason || "")
     : `${num(s.traded, 0)} نماد گردش معامله دارند`;
 
@@ -7492,19 +7508,32 @@ function renderHome() {
     .formatToParts(new Date()).forEach(x => { part[x.type] = x.value; });
   if ($("homeDate")) $("homeDate").textContent = `${part.weekday} ${part.day} ${part.month} ${part.year}`;
 
-  const ix = w.index;
+  // Today's index from the overview while the official series lacks it
+  // (2026-12-06): shown in its place, and said to be provisional.
+  const pv = w.provisional;
+  const ix = pv && pv.close != null
+    ? { close: pv.close, change_pct: pv.change_pct, date: pv.session, provisional: true }
+    : w.index;
   if ($("homeIndex")) {
     $("homeIndex").innerHTML = ix
       ? `<span class="hi-label">شاخص کل</span><strong>${num(ix.close, 0)}</strong>` +
-        `<span class="${ix.change_pct >= 0 ? "hi-up" : "hi-down"}">` +
-        `${ix.change_pct >= 0 ? "▲" : "▼"} ${num(Math.abs(ix.change_pct), 2)}٪</span>` +
-        `<span class="hi-date">جلسه‌ی ${faDay(ix.date, true)}</span>`
+        (ix.change_pct != null
+          ? `<span class="${ix.change_pct >= 0 ? "hi-up" : "hi-down"}">` +
+            `${ix.change_pct >= 0 ? "▲" : "▼"} ${num(Math.abs(ix.change_pct), 2)}٪</span>`
+          : "") +
+        `<span class="hi-date">جلسه‌ی ${faDay(ix.date, true)}</span>` +
+        (ix.provisional
+          ? `<span class="hi-prov" title="از نمای کلی بورس، پس از پایان جلسه؛ سری رسمی شاخص عصر منتشر می‌شود">موقت تا انتشار رسمی</span>`
+          : "")
       : "";
   }
   drawHomeChart();
   renderHomeChips();
 
-  if (ix) homeFigure("summary", faDay(ix.date, true), "آخرین جلسه‌ی ثبت‌شده");
+  if (ix) {
+    homeFigure("summary", faDay(ix.date, true),
+      ix.provisional ? "آخرین جلسه · شاخص موقت" : "آخرین جلسه‌ی ثبت‌شده");
+  }
   const v = w.valuation || {};
   if (v.bill_yield_pct != null) homeFigure("assets", `${num(v.bill_yield_pct, 1)}٪`, "بازده سالانه‌ی اخزا");
   if (v.pe != null) {
@@ -7545,15 +7574,23 @@ function drawHomeChart() {
   if (!s || s.length < 2) { box.innerHTML = ""; return; }
   const w = box.clientWidth, h = box.clientHeight;
   if (!w || !h) return;
-  const vals = s.map(p => p[1]);
+  // Today's provisional close, after the last official one, dashed.
+  const pv = state.welcome?.provisional;
+  const extra = pv && pv.close != null ? [pv.close] : [];
+  const vals = s.map(p => p[1]).concat(extra);
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const pad = (hi - lo) * 0.08 || 1;
-  const X = i => 8 + i / (s.length - 1) * (w - 30);
+  const X = i => 8 + i / (vals.length - 1) * (w - 30);
   const Y = v => h - 8 - (v - lo + pad) / (hi - lo + 2 * pad) * (h - 16);
   const pts = s.map((p, i) => [X(i), Y(p[1])]);
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
-  const [ex, ey] = pts[pts.length - 1];
-  const area = `${line}L${ex.toFixed(1)},${h}L${pts[0][0].toFixed(1)},${h}Z`;
+  const [lx, ly] = pts[pts.length - 1];
+  const [ex, ey] = extra.length ? [X(vals.length - 1), Y(extra[0])] : [lx, ly];
+  const dash = extra.length
+    ? `<path d="M${lx.toFixed(1)},${ly.toFixed(1)}L${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" ` +
+      `stroke="#f7c948" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>`
+    : "";
+  const area = `${line}L${lx.toFixed(1)},${h}L${pts[0][0].toFixed(1)},${h}Z`;
   box.innerHTML =
     `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" focusable="false">` +
     `<defs><linearGradient id="homeArea" x1="0" y1="0" x2="0" y2="1">` +
@@ -7564,6 +7601,7 @@ function drawHomeChart() {
     `<path d="${area}" fill="url(#homeArea)"/>` +
     `<path d="${line}" fill="none" stroke="#9fc2f7" stroke-width="6" stroke-opacity=".55" filter="url(#homeGlow)"/>` +
     `<path d="${line}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>` +
+    dash +
     `<circle class="home-pulse" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="11" fill="#f7c948" fill-opacity=".28"/>` +
     `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4.5" fill="#f7c948" stroke="#ffffff" stroke-width="1.5"/>` +
     `</svg>`;
@@ -7601,6 +7639,7 @@ function renderHomeStates() {
       ? { state: "fresh", word: "جلسه باز است",
           detail: s.traded != null ? `${num(s.traded, 0)} نماد معامله شده` : "" }
       : s.trading === false ? { state: "idle", word: "جلسه بسته است", detail: "" }
+      : s.pending ? { state: "busy", word: "در حال پرسش از بورس", detail: "" }
       : { state: "unknown", word: "نامعلوم", detail: "فید جلسه خوانده نشد" });
   }
   const steps = TASKS.map(t => taskState[t.id]?.state);
