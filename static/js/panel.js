@@ -3277,6 +3277,8 @@ async function loadPortfolio(force = false) {
     const rep = await getJSON(`/api/portfolio?${query()}${force ? "&refresh=1" : ""}`);
     renderPortfolio(rep);
     const n = rep.ok ? rep.portfolio.totals.positions : 0;
+    homeFigure("stocks", rep.ok ? num(n, 0) : "—",
+      rep.ok ? `موقعیت در ${num(rep.portfolio.totals.sectors, 0)} صنعت` : "سبد ساخته نشد");
     setTask("portfolio", rep.ok && n ? "done" : "failed",
       rep.ok
         ? `${n} موقعیت در ${rep.portfolio.totals.sectors} صنعت`
@@ -3570,6 +3572,8 @@ function renderHealth(rep) {
   card.classList.toggle("is-quiet", !rows.length);
   card.classList.toggle("is-bad", rows.some(i => i.level === "bad"));
   $("healthSummary").textContent = rep.summary || "";
+  homeHealth = { rows: rows.length, summary: rep.summary || "" };
+  renderHomeChips();
   $("healthList").innerHTML = rows.map(i =>
     `<li class="${i.level === "bad" ? "bad" : "warn"}">` +
     `<span class="what">${esc(i.text || "")}</span>` +
@@ -3756,6 +3760,7 @@ function setTask(id, state, detail, count) {
   taskState[id] = { state, detail, count };
   renderTasks();
   launcherStatus();
+  renderHomeStates();
 }
 
 // A download only helps if the views waiting on it are re-run -- and as
@@ -5662,6 +5667,8 @@ function refineryDetailHtml(f) {
 // now «امروز». A card a tab reads from another is loaded by both: the
 // server answers the second from its cache.
 const TAB_LOADERS = {
+  // The home page: stored figures only (/api/welcome), and the freshness.
+  home: [() => loadHome()],
   // Live first: the "today" card's market line reads it; the card's
   // amounts come from the allocation and the cheapest instruments.
   summary: [() => loadLive(), () => loadAllocation(), () => loadOpportunities(),
@@ -5692,7 +5699,7 @@ function loadTab(name, force = false) {
 // opening them later is instant. The page requests exactly what opening
 // the tab would, with the same settings, so it lands in the same server
 // cache entry. A tab opened mid-prefetch is not requested twice.
-const PREFETCH_ORDER = ["summary", "assets", "market", "codal", "stocks", "analysis", "live"];
+const PREFETCH_ORDER = ["home", "summary", "assets", "market", "codal", "stocks", "analysis", "live"];
 
 async function prefetchTabs(first) {
   await loadTab(first);
@@ -5703,7 +5710,11 @@ async function prefetchTabs(first) {
 }
 
 function showTab(name) {
-  if (!TAB_LOADERS[name]) name = "summary";
+  if (!TAB_LOADERS[name]) name = "home";
+  // On the home page the status rows (loading, health) follow the cards.
+  document.querySelector(".wrap")?.classList.toggle("on-home", name === "home");
+  // The chart is drawn to its box, which has no size while the tab is hidden.
+  if (name === "home") requestAnimationFrame(drawHomeChart);
   document.querySelectorAll(".tab").forEach(b => {
     b.classList.toggle("is-active", b.dataset.tab === name);
     b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false");
@@ -6410,6 +6421,7 @@ async function loadLive() {
 
   state.live = rep;
   renderToday();
+  renderHomeStates();
 
   const s = rep.session || {};
   const tick = rep.collector;
@@ -7131,6 +7143,12 @@ function settlePage() {
   if (!panel?.classList.contains("is-active")) return;
   const page = panel.querySelector(":scope > details.evidence-group.has-hub[open]");
   if (!page) return;
+  holdUnderTabs(page, panel);
+}
+
+// The same hold for any node of a tab: a page, or a whole tab opened from
+// a card of the home page.
+function holdUnderTabs(page, panel) {
   settleQuit?.abort();
   const quit = settleQuit = new AbortController();
   ["wheel", "touchmove", "keydown", "mousedown"].forEach(type =>
@@ -7138,7 +7156,8 @@ function settlePage() {
   bringToTop(page);
   const started = Date.now();
   const hold = setInterval(() => {
-    if (quit.signal.aborted || Date.now() - started > 20000 || !page.open
+    if (quit.signal.aborted || Date.now() - started > 20000
+        || (page.tagName === "DETAILS" && !page.open)
         || !panel.classList.contains("is-active")) {
       clearInterval(hold);
       quit.abort();
@@ -7264,7 +7283,8 @@ function startFreshness() {
   if (freshnessTimer) return;
   // A minute: the server answers from a half-minute cache and local reads.
   freshnessTimer = setInterval(() => {
-    const open = Object.keys(SUBNAV).some(id => $(id)?.open);
+    const open = Object.keys(SUBNAV).some(id => $(id)?.open)
+      || document.querySelector('.tab-panel[data-tab="home"]')?.classList.contains("is-active");
     if (!open || document.visibilityState !== "visible") return;
     loadFreshness();
   }, 60 * 1000);
@@ -7377,6 +7397,7 @@ function renderFreshness() {
   if (seenChanged) {
     try { localStorage.setItem("sirat-seen", JSON.stringify(seen)); } catch (e) { /* private mode */ }
   }
+  renderHomeStates();
 }
 
 function paneInView(btn) {
@@ -7407,6 +7428,222 @@ function paneLoad(key, phase, error) {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && freshness) renderFreshness();
 });
+
+/* ---------- the panel's home (2026-12-06) ----------
+   The owner asked for the fundamental section's page for the whole panel.
+   A banner (the logo, SIRAT AI, today's date, the index, the dollar, the
+   system's health) over the real index of the last sessions, rising toward
+   the «طلوع» sun of the banner's art; then a card per tab, each with its
+   picture, one real figure and how fresh its data is. The figures come from
+   /api/welcome (stored data, memoised), /api/freshness and the loaders that
+   already run; nothing here asks the exchange or Codal anything. */
+
+// var, not let: setTask and renderHealth call into this block, and a call
+// that came before these lines ran would meet a let in its dead zone.
+var homeReady = false;     // set at the end of this block
+var homeHealth = null;     // the last /api/health answer's headline
+var homeResize;
+
+function homeFigure(tab, big, unit) {
+  const fig = document.querySelector(`[data-home-fig="${tab}"]`);
+  const words = document.querySelector(`[data-home-unit="${tab}"]`);
+  if (fig) fig.textContent = big;
+  if (words) words.textContent = unit;
+}
+
+function homeState(tab, w) {
+  const card = document.querySelector(`.home-card[data-open="${tab}"]`);
+  if (!card || !w) return;
+  ["fr-fresh", "fr-behind", "fr-unknown", "fr-busy", "fr-failed", "fr-idle"]
+    .forEach(c => card.classList.remove(c));
+  card.classList.add(`fr-${w.state}`);
+  card.querySelector(".sb-state").textContent = w.word;
+  card.querySelector(".sb-detail").textContent = w.detail ? ` · ${w.detail}` : "";
+  card.title = `${card.querySelector(".hm-title").textContent}: ${w.word}` +
+    (w.detail ? `، ${w.detail}` : "");
+}
+
+async function loadHome() {
+  try {
+    state.welcome = await getJSON("/api/welcome");
+  } catch (err) {
+    console.warn("home figures unavailable", err);
+    state.welcome = null;
+  }
+  renderHome();
+  loadFreshness();
+  startFreshness();
+}
+
+function renderHome() {
+  const w = state.welcome || {};
+  // "یکشنبه ۱۵ آذر ۱۴۰۵": put together from its parts, as the browser's own
+  // order for this locale puts the year first and the weekday last.
+  const part = {};
+  new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    timeZone: "Asia/Tehran", weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .formatToParts(new Date()).forEach(x => { part[x.type] = x.value; });
+  if ($("homeDate")) $("homeDate").textContent = `${part.weekday} ${part.day} ${part.month} ${part.year}`;
+
+  const ix = w.index;
+  if ($("homeIndex")) {
+    $("homeIndex").innerHTML = ix
+      ? `<span class="hi-label">شاخص کل</span><strong>${num(ix.close, 0)}</strong>` +
+        `<span class="${ix.change_pct >= 0 ? "hi-up" : "hi-down"}">` +
+        `${ix.change_pct >= 0 ? "▲" : "▼"} ${num(Math.abs(ix.change_pct), 2)}٪</span>` +
+        `<span class="hi-date">جلسه‌ی ${faDay(ix.date, true)}</span>`
+      : "";
+  }
+  drawHomeChart();
+  renderHomeChips();
+
+  if (ix) homeFigure("summary", faDay(ix.date, true), "آخرین جلسه‌ی ثبت‌شده");
+  const v = w.valuation || {};
+  if (v.bill_yield_pct != null) homeFigure("assets", `${num(v.bill_yield_pct, 1)}٪`, "بازده سالانه‌ی اخزا");
+  if (v.pe != null) {
+    homeFigure("market", num(v.pe, 1),
+      `P/E بازار${v.percentile != null ? ` · صدک ${num(v.percentile, 0)} تاریخچه` : ""}`);
+  }
+  const faqs = document.querySelectorAll('.tab-panel[data-tab="guide"] details').length;
+  homeFigure("guide", num(faqs, 0), "پرسش پرتکرار، و راهنمای هر کارت");
+  renderHomeStates();
+}
+
+function renderHomeChips() {
+  const box = $("homeChips");
+  if (!homeReady || !box) return;
+  const w = state.welcome || {};
+  const chips = [];
+  if (w.dollar?.close) {
+    const c = w.dollar.change_1w;
+    chips.push(`<span>دلار آزاد <b>${num(w.dollar.close, 0)}</b> ریال` +
+      (c == null ? "" : ` <em class="${c >= 0 ? "hi-up" : "hi-down"}">${c >= 0 ? "▲" : "▼"} ` +
+        `${num(Math.abs(c) * 100, 1)}٪ در هفته</em>`) + `</span>`);
+  }
+  if (homeHealth) {
+    chips.push(`<button type="button" class="home-health ${homeHealth.rows ? "is-warn" : "is-ok"}" ` +
+      `data-home-health>${homeHealth.rows
+        ? `سلامت سامانه: <b>${num(homeHealth.rows, 0)} مورد</b> نیاز به رسیدگی`
+        : "سامانه سالم است"}</button>`);
+  }
+  box.innerHTML = chips.join("");
+}
+
+// The index of the last sessions, drawn to the box's own pixels so the line
+// keeps its width; redrawn when the box changes size.
+function drawHomeChart() {
+  const box = $("homeChart");
+  const s = state.welcome?.index?.series;
+  if (!box) return;
+  if (!s || s.length < 2) { box.innerHTML = ""; return; }
+  const w = box.clientWidth, h = box.clientHeight;
+  if (!w || !h) return;
+  const vals = s.map(p => p[1]);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo) * 0.08 || 1;
+  const X = i => 8 + i / (s.length - 1) * (w - 30);
+  const Y = v => h - 8 - (v - lo + pad) / (hi - lo + 2 * pad) * (h - 16);
+  const pts = s.map((p, i) => [X(i), Y(p[1])]);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+  const [ex, ey] = pts[pts.length - 1];
+  const area = `${line}L${ex.toFixed(1)},${h}L${pts[0][0].toFixed(1)},${h}Z`;
+  box.innerHTML =
+    `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" focusable="false">` +
+    `<defs><linearGradient id="homeArea" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="#7fb0f5" stop-opacity=".42"/>` +
+    `<stop offset="1" stop-color="#7fb0f5" stop-opacity="0"/></linearGradient>` +
+    `<filter id="homeGlow" x="-5%" y="-30%" width="110%" height="160%">` +
+    `<feGaussianBlur stdDeviation="4"/></filter></defs>` +
+    `<path d="${area}" fill="url(#homeArea)"/>` +
+    `<path d="${line}" fill="none" stroke="#9fc2f7" stroke-width="6" stroke-opacity=".55" filter="url(#homeGlow)"/>` +
+    `<path d="${line}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<circle class="home-pulse" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="11" fill="#f7c948" fill-opacity=".28"/>` +
+    `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4.5" fill="#f7c948" stroke="#ffffff" stroke-width="1.5"/>` +
+    `</svg>`;
+}
+
+// Each card's state: the prices for the tabs that stand on them, the Codal
+// watch for Codal's, the session for the live tab, the analysis steps.
+function renderHomeStates() {
+  if (!homeReady || !document.querySelector(".home-grid")) return;
+  const today = freshness?.today_jalali || "";
+  const pr = freshness?.parts?.prices;
+  if (pr) {
+    const st = pr.state === "fresh" ? "fresh" : pr.state === "behind" ? "behind" : "unknown";
+    const words = {
+      state: st, word: { fresh: "به‌روز", behind: "عقب", unknown: "نامعلوم" }[st],
+      detail: st === "behind" ? "جلسه‌ی آخر هنوز کامل نیامده"
+        : pr.snapshot_at ? `قیمت ${whenShort(pr.snapshot_at, today)}` : "" };
+    ["summary", "assets", "market", "stocks"].forEach(tab => homeState(tab, words));
+  }
+  const st = freshness?.parts?.statements;
+  if (st) {
+    homeState("codal", freshnessWords({ part: "statements" }, st, today));
+    const t = st.through || "";
+    if (t) {
+      const isToday = t.slice(0, 10) === today;
+      homeFigure("codal", isToday ? t.slice(11, 16) : t.slice(0, 10),
+        isToday ? "ساعتی که کدال تا آن خوانده شده" : "روزی که کدال تا آن خوانده شده");
+    }
+  }
+  if (state.live) {
+    const s = state.live.session || {};
+    homeFigure("live", s.trading === true ? "باز" : s.trading === false ? "بسته" : "؟",
+      "جلسه‌ی معاملات، همین حالا");
+    homeState("live", s.trading === true
+      ? { state: "fresh", word: "جلسه باز است",
+          detail: s.traded != null ? `${num(s.traded, 0)} نماد معامله شده` : "" }
+      : s.trading === false ? { state: "idle", word: "جلسه بسته است", detail: "" }
+      : { state: "unknown", word: "نامعلوم", detail: "فید جلسه خوانده نشد" });
+  }
+  const steps = TASKS.map(t => taskState[t.id]?.state);
+  const done = steps.filter(x => x === "done" || x === "warn").length;
+  const failed = steps.filter(x => x === "failed").length;
+  homeFigure("analysis", `${num(done, 0)} از ${num(TASKS.length, 0)}`, "مرحله‌ی تحلیل انجام شد");
+  homeState("analysis", steps.includes("running")
+    ? { state: "busy", word: "در حال تحلیل…", detail: "" }
+    : failed ? { state: "failed", word: "خطا", detail: `${num(failed, 0)} مرحله انجام نشد` }
+    : done === TASKS.length ? { state: "fresh", word: "آماده", detail: "همه‌ی مراحل انجام شد" }
+    : { state: "unknown", word: "در صف", detail: "" });
+  homeState("guide", { state: "idle", word: "همیشه در دسترس", detail: "" });
+}
+
+// A card opens its tab brought up under the tab bar, past the status rows
+// (which on the home page came after the cards) -- held there while those
+// rows are still filling in; a page left open in the analysis tab is
+// brought up instead, as the tab button brings it.
+document.querySelector(".home-grid")?.addEventListener("click", (ev) => {
+  const card = ev.target.closest(".home-card");
+  if (!card) return;
+  const tab = card.dataset.open;
+  showTab(tab);
+  const panel = document.querySelector(`.tab-panel[data-tab="${tab}"]`);
+  const page = tab === "analysis"
+    && panel?.querySelector(":scope > details.evidence-group.has-hub[open]");
+  if (page) settlePage();
+  else if (panel) holdUnderTabs(panel, panel);
+});
+
+// The health chip leads to the health card, under the cards on this page.
+$("homeChips")?.addEventListener("click", (ev) => {
+  if (!ev.target.closest("[data-home-health]")) return;
+  $("healthCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+// The banner grows as its chips arrive, and with the window: the chart is
+// redrawn when its own box changes size, whatever the cause.
+if ($("homeChart") && "ResizeObserver" in window) {
+  new ResizeObserver(() => {
+    clearTimeout(homeResize);
+    homeResize = setTimeout(drawHomeChart, 120);
+  }).observe($("homeChart"));
+} else {
+  window.addEventListener("resize", () => {
+    clearTimeout(homeResize);
+    homeResize = setTimeout(drawHomeChart, 200);
+  });
+}
+homeReady = true;
 
 let resizeTimer;
 window.addEventListener("resize", () => {
@@ -7470,7 +7707,7 @@ if (new URLSearchParams(location.search).get("indices")) {
   if (group) group.open = true;
 }
 
-// Tabs: the hash (#stocks) or the last tab used, else the summary.
+// Tabs: the hash (#stocks), else the home page (the guide on a first visit).
 // Pressing the tab one is already on, from inside a page, goes back to its
 // tiles -- the way back that is always in view.
 // Coming to it from another tab, an open page is brought up.
@@ -7597,14 +7834,14 @@ document.addEventListener("click", ev => {
   let first = location.hash.slice(1);
   if (params.get("tech") || params.get("intel") || params.get("indices")) first = "analysis";
   if (!first) {
-    // A first visit opens on the guide; afterwards, the last tab used.
-    let stored = null;
-    try { stored = localStorage.getItem("sirat-tab"); } catch (e) { /* */ }
-    first = stored || (guideSeen() ? "summary" : "guide");
+    // A first visit opens on the guide; afterwards, on the home page
+    // (2026-12-06; until then, the last tab used). A link or a reload
+    // with #tab still opens that tab.
+    first = guideSeen() ? "home" : "guide";
   }
   showTab(first);
   settlePage();
   if (first === "guide") markGuideSeen();
   // The guide fetches nothing; the data tabs still load behind it.
-  prefetchTabs(TAB_LOADERS[first] && first !== "guide" ? first : "summary");
+  prefetchTabs(TAB_LOADERS[first] && first !== "guide" ? first : "home");
 }

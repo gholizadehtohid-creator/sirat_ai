@@ -231,6 +231,235 @@ def funds():
     return frame(segs + coin + links + parent + kids, "#0c1838", "#18366f")
 
 
+# ------------------------------------------------------------------ the panel's home (2026-12-06)
+# The owner asked for the same page for the whole panel: a banner and a card
+# per tab. The cards are landscape with the picture at their side, so the
+# pictures are portrait (160 x 200), their subject kept in the middle.
+
+def home_banner():
+    """The «طلوع» sunrise of the logo, wide: a banded sun on a gold horizon,
+    water below, stars above. Its left is left open for the panel to draw
+    the real index over it (the line rising toward the sun)."""
+    rnd = random.Random(5)
+    stars = "".join(
+        f'<circle cx="{rnd.uniform(20, 1180):.1f}" cy="{rnd.uniform(8, 150):.1f}" '
+        f'r="{rnd.choice([0.7, 0.9, 1.2, 1.6]):.1f}" fill="#ffffff" fill-opacity="{rnd.uniform(.25, .8):.2f}"/>'
+        for _ in range(70))
+    cx, cy, r = 340, 214, 150
+    bands = ""
+    # Art-deco bands: the sun cut by horizontal gaps that widen toward the
+    # horizon, as on the logo's medallion.
+    y, gap = cy - r, 2.0
+    while y < cy:
+        h = 16 - (y - (cy - r)) / r * 9
+        bands += f'<rect x="{cx - r}" y="{y:.1f}" width="{2 * r}" height="{h:.1f}"/>'
+        y += h + gap
+        gap += 0.9
+    reflect = "".join(
+        f'<rect x="{cx - w / 2:.1f}" y="{yy}" width="{w:.1f}" height="2.2" rx="1.1" fill="{GOLD}" fill-opacity="{op:.2f}"/>'
+        for yy, w, op in [(222, 230, .55), (229, 190, .42), (236, 150, .32), (243, 110, .24), (250, 70, .16)])
+    return doc(1200, 260, f'''<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060d22"/><stop offset=".6" stop-color="{NAVY}"/><stop offset="1" stop-color="#1c3f86"/></linearGradient>
+<radialGradient id="glow" cx="{cx}" cy="{cy}" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".38"/><stop offset=".5" stop-color="{GOLD2}" stop-opacity=".10"/><stop offset="1" stop-color="{GOLD2}" stop-opacity="0"/></radialGradient>
+<linearGradient id="sun" x1="0" y1="{cy - r}" x2="0" y2="{cy}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4cc"/><stop offset=".45" stop-color="#fde68a"/><stop offset="1" stop-color="{GOLD2}"/></linearGradient>
+<clipPath id="disc"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>
+<linearGradient id="water" x1="0" y1="214" x2="0" y2="260" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#14306a"/><stop offset="1" stop-color="#060d22"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse"><stop offset=".5" stop-color="#081128" stop-opacity="0"/><stop offset=".8" stop-color="#081128" stop-opacity=".88"/><stop offset="1" stop-color="#081128"/></linearGradient>
+</defs>
+<rect width="1200" height="260" fill="url(#sky)"/>{stars}
+<rect width="1200" height="260" fill="url(#glow)"/>
+<g clip-path="url(#disc)" fill="url(#sun)">{bands}</g>
+<rect y="214" width="1200" height="46" fill="url(#water)"/>
+<rect y="213" width="1200" height="2" fill="{GOLD}" fill-opacity=".85"/>
+{reflect}
+<rect width="1200" height="260" fill="url(#fade)"/>''', aspect="xMinYMid slice")
+
+
+def tall(inner, c1="#0c1a3d", c2="#173a7a", defs=""):
+    lines = "".join(f'<line x1="0" y1="{y}" x2="160" y2="{y}" stroke="{AZL}" stroke-opacity=".07"/>'
+                    for y in range(20, 200, 24))
+    return doc(160, 200, f'''<defs>
+<linearGradient id="g" x1="0" y1="0" x2="160" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></linearGradient>
+<radialGradient id="r" cx="130" cy="18" r="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".22"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>{defs}
+</defs><rect width="160" height="200" fill="url(#g)"/><rect width="160" height="200" fill="url(#r)"/>{lines}{inner}''')
+
+
+def home_today():
+    """«امروز»: the sun up over the horizon, and the day's list."""
+    sun = "".join(f'<rect x="44" y="{y}" width="72" height="{h}"/>' for y, h in
+                  [(34, 9), (45, 8), (55, 7), (64, 6), (72, 5)])
+    rows = ""
+    for i, done in enumerate([True, True, False]):
+        y = 112 + i * 20
+        rows += (f'<circle cx="122" cy="{y}" r="6.5" fill="{GOLD if done else "none"}" '
+                 f'stroke="{GOLD}" stroke-width="1.6"/>' +
+                 (f'<path d="M118.8 {y} l2.4 2.4 l4.2 -4.6" fill="none" stroke="{NAVY}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' if done else "") +
+                 f'<rect x="{40 + i * 8}" y="{y - 3}" width="{70 - i * 8}" height="6" rx="3" fill="#ffffff" fill-opacity="{.75 - i * .2:.2f}"/>')
+    meter = (f'<rect x="34" y="171" width="100" height="7" rx="3.5" fill="#ffffff" fill-opacity=".12"/>'
+             f'<rect x="64" y="171" width="70" height="7" rx="3.5" fill="{AZ}"/>'
+             f'<circle cx="64" cy="174.5" r="5.5" fill="{GOLD}" stroke="#ffffff" stroke-width="1.5"/>')
+    return tall(f'''<circle cx="80" cy="80" r="56" fill="url(#halo)"/>
+<g clip-path="url(#disc)" fill="url(#sun)">{sun}</g>
+<rect x="14" y="79" width="132" height="2" fill="{GOLD}"/>
+<rect x="56" y="85" width="48" height="1.8" rx=".9" fill="{GOLD}" fill-opacity=".45"/>
+<rect x="24" y="96" width="112" height="88" rx="10" fill="#ffffff" fill-opacity=".07" stroke="{AZL}" stroke-opacity=".35"/>
+{rows}{meter}''', defs=f'''
+<radialGradient id="halo" cx="80" cy="80" r="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".35"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>
+<linearGradient id="sun" x1="0" y1="34" x2="0" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4cc"/><stop offset="1" stop-color="{GOLD2}"/></linearGradient>
+<clipPath id="disc"><circle cx="80" cy="80" r="36"/></clipPath>''')
+
+
+def ring(cx, cy, r, w, parts, gap=3.0):
+    a0, out = -90.0, ""
+    for frac, col in parts:
+        a1 = a0 + 360 * frac - gap
+        p0 = (cx + r * math.cos(math.radians(a0)), cy + r * math.sin(math.radians(a0)))
+        p1 = (cx + r * math.cos(math.radians(a1)), cy + r * math.sin(math.radians(a1)))
+        out += (f'<path d="M{p0[0]:.1f},{p0[1]:.1f} A{r},{r} 0 {1 if a1 - a0 > 180 else 0} 1 {p1[0]:.1f},{p1[1]:.1f}" '
+                f'fill="none" stroke="{col}" stroke-width="{w}" stroke-linecap="butt"/>')
+        a0 = a1 + gap
+    return out
+
+
+def home_assets():
+    """«دارایی و صندوق‌ها»: the split between shares, gold and bills, and
+    what each holds -- a candle card, gold bars, a bill."""
+    donut = ring(80, 62, 34, 14, [(.55, AZ), (.27, GOLD), (.18, "#c7d2e3")])
+    bars = "".join(f'<path d="M{x} {y} h26 l-4 -9 h-18 z" fill="{GOLD}" stroke="#a8761c" stroke-width=".8"/>'
+                   for x, y in [(18, 176), (46, 176), (32, 166)])
+    card = (f'<rect x="64" y="128" width="34" height="48" rx="5" fill="{AZ}" stroke="{AZL}" stroke-opacity=".6"/>'
+            + "".join(f'<line x1="{72 + i * 6}" y1="{y1}" x2="{72 + i * 6}" y2="{y2}" stroke="#ffffff" stroke-width="1.2"/>'
+                      f'<rect x="{70.5 + i * 6}" y="{y1 + 3}" width="3" height="{y2 - y1 - 6}" fill="#ffffff"/>'
+                      for i, (y1, y2) in enumerate([(156, 170), (150, 166), (142, 160), (136, 152)])))
+    bill = (f'<rect x="106" y="134" width="40" height="42" rx="5" fill="#e9eef7" fill-opacity=".92"/>'
+            f'<rect x="112" y="141" width="28" height="4" rx="2" fill="{NAVY}" fill-opacity=".5"/>'
+            f'<text x="126" y="167" text-anchor="middle" font-size="16" font-weight="700" fill="{NAVY}">٪</text>')
+    return tall(f'''{donut}<circle cx="80" cy="62" r="18" fill="{GOLD}" fill-opacity=".14" stroke="{GOLD}" stroke-width="1.4"/>
+<path d="M72 66 l5 -6 l4 3 l7 -9" fill="none" stroke="{GOLD}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+{bars}{card}{bill}''')
+
+
+def home_market():
+    """«بازار و پول»: a valuation gauge, and the dollar, oil and gold."""
+    cx, cy, r = 80, 92, 54
+    segs = ""
+    cols = [UP, "#9bd36a", GOLD, "#f59e3d", DN]
+    for i, col in enumerate(cols):
+        a0 = math.radians(180 + i * 36 + 2)
+        a1 = math.radians(180 + (i + 1) * 36 - 2)
+        p0 = (cx + r * math.cos(a0), cy + r * math.sin(a0))
+        p1 = (cx + r * math.cos(a1), cy + r * math.sin(a1))
+        segs += (f'<path d="M{p0[0]:.1f},{p0[1]:.1f} A{r},{r} 0 0 1 {p1[0]:.1f},{p1[1]:.1f}" '
+                 f'fill="none" stroke="{col}" stroke-width="11"/>')
+    a = math.radians(180 + 70)
+    needle = (f'<line x1="{cx}" y1="{cy}" x2="{cx + 44 * math.cos(a):.1f}" y2="{cy + 44 * math.sin(a):.1f}" '
+              f'stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>'
+              f'<circle cx="{cx}" cy="{cy}" r="6" fill="#ffffff"/><circle cx="{cx}" cy="{cy}" r="2.5" fill="{NAVY}"/>')
+    chips = (f'<circle cx="38" cy="146" r="17" fill="{UP}" fill-opacity=".18" stroke="{UP}" stroke-width="1.5"/>'
+             f'<text x="38" y="152" text-anchor="middle" font-size="17" font-weight="700" fill="{UP}" font-family="Segoe UI, sans-serif">$</text>'
+             f'<path d="M80 128 C 72 140, 66 146, 66 153 a14 14 0 0 0 28 0 C 94 146, 88 140, 80 128 z" fill="#1a1f2e" stroke="{AZL}" stroke-opacity=".6"/>'
+             f'<ellipse cx="75" cy="150" rx="3" ry="5" fill="#ffffff" fill-opacity=".35"/>'
+             f'<circle cx="122" cy="146" r="17" fill="{GOLD}" stroke="#a8761c" stroke-width="1.2"/>'
+             f'<circle cx="122" cy="146" r="11.5" fill="none" stroke="#fff4cc" stroke-opacity=".8"/>')
+    flow = "".join(f'<rect x="{24 + i * 15}" y="{190 - h}" width="9" height="{h}" rx="2" fill="{AZL}" fill-opacity="{.35 + i * .07:.2f}"/>'
+                   for i, h in enumerate([5, 8, 6, 11, 9, 14, 17, 20]))
+    return tall(segs + needle + chips + flow, "#0b1838", "#16336b")
+
+
+def home_codal():
+    """«کدال و رویدادها»: the calendar of meetings, the bell of a filing."""
+    cells = ""
+    for row in range(3):
+        for col in range(4):
+            x, y = 34 + col * 23, 82 + row * 22
+            hot = (row, col) == (1, 2)
+            cells += (f'<rect x="{x}" y="{y}" width="17" height="16" rx="3" '
+                      f'fill="{GOLD if hot else "#ffffff"}" fill-opacity="{1 if hot else .14}"/>')
+    cells += '<circle cx="88.5" cy="98" r="2.2" fill="#0e1f4a"/>'
+    return tall(f'''<rect x="38" y="44" width="96" height="120" rx="8" fill="#ffffff" fill-opacity=".06" stroke="{AZL}" stroke-opacity=".3" transform="rotate(8 86 104)"/>
+<rect x="26" y="50" width="104" height="122" rx="9" fill="#13254f" stroke="{AZL}" stroke-opacity=".6"/>
+<rect x="26" y="50" width="104" height="24" rx="9" fill="{AZ}"/><rect x="26" y="64" width="104" height="10" fill="{AZ}"/>
+<rect x="44" y="42" width="5" height="16" rx="2.5" fill="#e9eef7"/><rect x="107" y="42" width="5" height="16" rx="2.5" fill="#e9eef7"/>
+{cells}
+<g transform="translate(122,46)"><path d="M0 -16 a12 12 0 0 1 12 12 v9 l5 6 h-34 l5 -6 v-9 a12 12 0 0 1 12 -12 z" fill="{GOLD}" stroke="#a8761c" stroke-width="1"/>
+<circle cx="0" cy="14" r="4" fill="{GOLD}"/><circle cx="11" cy="-12" r="5.5" fill="{DN}" stroke="#0e1f4a" stroke-width="1.5"/></g>
+<rect x="36" y="150" width="60" height="5" rx="2.5" fill="#9fb0cc" fill-opacity=".6"/>''')
+
+
+def home_stocks():
+    """«سهام و سبد»: a portfolio case and the tickets it carries."""
+    tickets = ""
+    for x, y, up, pts in [(18, 28, True, "6,20 14,16 22,18 30,10 38,12 46,5"),
+                          (92, 22, True, "6,18 14,19 22,13 30,14 38,8 46,6"),
+                          (56, 58, False, "6,6 14,9 22,8 30,14 38,13 46,19")]:
+        col = UP if up else DN
+        tickets += (f'<g transform="translate({x},{y})"><rect width="52" height="30" rx="7" fill="#ffffff" fill-opacity=".1" stroke="{AZL}" stroke-opacity=".45"/>'
+                    f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,3)"/></g>')
+    case = (f'<path d="M62 112 v-8 a6 6 0 0 1 6 -6 h24 a6 6 0 0 1 6 6 v8" fill="none" stroke="{AZL}" stroke-width="4"/>'
+            f'<rect x="22" y="110" width="116" height="72" rx="10" fill="{AZ}" stroke="{AZL}" stroke-opacity=".7"/>'
+            f'<rect x="22" y="138" width="116" height="4" fill="#0e1f4a" fill-opacity=".35"/>'
+            f'<rect x="70" y="132" width="20" height="16" rx="3" fill="{GOLD}" stroke="#a8761c"/>')
+    return tall(tickets + case, "#0d1a3e", "#1b3d7d")
+
+
+def home_live():
+    """«بازار زنده»: the board with its pulse, and the queues under it."""
+    pulse = "18,72 40,72 48,60 56,86 64,48 72,80 80,66 92,66 100,58 108,74 116,62 142,62"
+    book = ""
+    for i, w in enumerate([46, 38, 30, 20]):
+        y = 146 + i * 11
+        book += (f'<rect x="{78 - w}" y="{y}" width="{w}" height="7" rx="2" fill="{UP}" fill-opacity="{.85 - i * .15:.2f}"/>'
+                 f'<rect x="82" y="{y}" width="{[22, 34, 42, 48][i]}" height="7" rx="2" fill="{DN}" fill-opacity="{.4 + i * .15:.2f}"/>')
+    return tall(f'''<rect x="12" y="30" width="136" height="96" rx="9" fill="#0a1430" stroke="{AZL}" stroke-opacity=".55"/>
+{"".join(f'<line x1="18" y1="{y}" x2="142" y2="{y}" stroke="{AZL}" stroke-opacity=".12"/>' for y in (52, 72, 92, 112))}
+<polyline points="{pulse}" fill="none" stroke="{UP}" stroke-width="5" stroke-opacity=".25" stroke-linejoin="round"/>
+<polyline points="{pulse}" fill="none" stroke="{UP}" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="142" cy="62" r="3.5" fill="{UP}"/>
+<g transform="translate(20,38)"><rect width="44" height="16" rx="8" fill="{DN}" fill-opacity=".2" stroke="{DN}"/><circle cx="35" cy="8" r="3.5" fill="{DN}"/>
+<text x="17" y="12" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">زنده</text></g>
+<rect x="64" y="126" width="32" height="8" fill="{AZL}" fill-opacity=".35"/><rect x="50" y="133" width="60" height="4" rx="2" fill="{AZL}" fill-opacity=".5"/>
+{book}<line x1="80" y1="144" x2="80" y2="190" stroke="#ffffff" stroke-opacity=".5"/>''', "#0b1838", "#16336b")
+
+
+def home_analysis():
+    """«تحلیل‌ها»: candles in their band, and an oscillator under them."""
+    pts = series(14, 21, bias=.3)
+    body, closes = candles(pts, 14, 146, 104, 40, op_up=.95, op_dn=.85, ratio=.55)
+    upper = [(x, y - 14) for x, y in smooth(closes, 3)]
+    lower = [(x, y + 14) for x, y in smooth(closes, 3)]
+    band = poly(upper) + " " + poly(list(reversed(lower)))
+    osc = "14,170 26,160 38,166 50,150 62,156 74,140 86,148 98,136 110,146 122,132 134,140 146,128"
+    return tall(f'''<polygon points="{band}" fill="{AZL}" fill-opacity=".12"/>
+<polyline points="{poly(upper)}" fill="none" stroke="{AZL}" stroke-opacity=".55" stroke-dasharray="3 3"/>
+<polyline points="{poly(lower)}" fill="none" stroke="{AZL}" stroke-opacity=".55" stroke-dasharray="3 3"/>
+{body}
+<polyline points="{poly(smooth(closes, 3))}" fill="none" stroke="{GOLD}" stroke-width="2"/>
+<rect x="8" y="118" width="144" height="66" rx="8" fill="#ffffff" fill-opacity=".05" stroke="{AZL}" stroke-opacity=".3"/>
+<line x1="14" y1="134" x2="146" y2="134" stroke="{DN}" stroke-opacity=".6" stroke-dasharray="4 3"/>
+<line x1="14" y1="170" x2="146" y2="170" stroke="{UP}" stroke-opacity=".6" stroke-dasharray="4 3"/>
+<polyline points="{osc}" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>''')
+
+
+def home_guide():
+    """«راهنما»: an open book under a lit lamp."""
+    rays = "".join(
+        f'<line x1="{80 + 30 * math.cos(math.radians(a)):.1f}" y1="{56 + 30 * math.sin(math.radians(a)):.1f}" '
+        f'x2="{80 + 40 * math.cos(math.radians(a)):.1f}" y2="{56 + 40 * math.sin(math.radians(a)):.1f}" '
+        f'stroke="{GOLD}" stroke-width="2.4" stroke-linecap="round"/>'
+        for a in range(-180, 1, 30))
+    lines = "".join(f'<rect x="{x}" y="{y}" width="40" height="3.5" rx="1.75" fill="{NAVY}" fill-opacity=".35"/>'
+                    for x in (28, 92) for y in (128, 138, 148, 158))
+    return tall(f'''<circle cx="80" cy="56" r="44" fill="url(#lamp)"/>{rays}
+<path d="M80 34 a20 20 0 0 1 12 36 v8 h-24 v-8 a20 20 0 0 1 12 -36 z" fill="#fde68a" stroke="{GOLD2}" stroke-width="1.4"/>
+<rect x="70" y="80" width="20" height="5" rx="2" fill="#9fb0cc"/><rect x="72" y="87" width="16" height="4" rx="2" fill="#9fb0cc"/>
+<path d="M80 112 C 62 104, 36 104, 18 110 v68 c 18 -6 44 -6 62 2 z" fill="#e9eef7"/>
+<path d="M80 112 C 98 104, 124 104, 142 110 v68 c -18 -6 -44 -6 -62 2 z" fill="#ffffff"/>
+<path d="M80 112 v68" stroke="{GOLD2}" stroke-width="1.6"/>
+<path d="M18 178 c 18 -6 44 -6 62 2 c 18 -8 44 -8 62 -2 v6 c -18 -6 -44 -6 -62 2 c -18 -8 -44 -8 -62 -2 z" fill="{AZ}"/>
+{lines}''', defs=f'''
+<radialGradient id="lamp" cx="80" cy="56" r="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{GOLD}" stop-opacity=".4"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>''')
+
+
 PICTURES = {
     "banner.svg": lambda: banner(True),
     "band.svg": lambda: banner(False),
@@ -238,6 +467,15 @@ PICTURES = {
     "lookup.svg": lookup,
     "ranking.svg": ranking,
     "funds.svg": funds,
+    "home.svg": home_banner,
+    "home-today.svg": home_today,
+    "home-assets.svg": home_assets,
+    "home-market.svg": home_market,
+    "home-codal.svg": home_codal,
+    "home-stocks.svg": home_stocks,
+    "home-live.svg": home_live,
+    "home-analysis.svg": home_analysis,
+    "home-guide.svg": home_guide,
 }
 
 

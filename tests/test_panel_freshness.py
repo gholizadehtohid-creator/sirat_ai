@@ -96,6 +96,51 @@ class OutlookTests(unittest.TestCase):
         self.assertNotEqual(a, b)
 
 
+class PricesTests(unittest.TestCase):
+    """The home page's cards for today, the assets, the market and the basket."""
+
+    def status(self, snapshot=None, history=None):
+        base = {"present": True, "behind": False, "updated_at": "2026-12-05T16:43:40+00:00"}
+        return {"snapshot": dict(base, **(snapshot or {})),
+                "history": dict(base, **(history or {}))}
+
+    def test_both_present_and_current_is_fresh(self):
+        part = pf.prices(NOW, status=self.status())
+        self.assertEqual((part["state"], part["why"]), (pf.FRESH, None))
+
+    def test_a_missing_session_is_behind(self):
+        part = pf.prices(NOW, status=self.status(snapshot={"behind": True}))
+        self.assertEqual((part["state"], part["prices_behind"]), (pf.BEHIND, ["snapshot"]))
+
+    def test_no_bars_at_all_is_unknown(self):
+        part = pf.prices(NOW, status=self.status(history={"present": False}))
+        self.assertEqual(part["state"], pf.UNKNOWN)
+
+    def test_the_version_moves_with_either_stamp(self):
+        a = pf.prices(NOW, status=self.status())["version"]
+        b = pf.prices(NOW, status=self.status(snapshot={"updated_at": "x"}))["version"]
+        c = pf.prices(NOW, status=self.status(history={"updated_at": "y"}))["version"]
+        self.assertEqual(len({a, b, c}), 3)
+
+    def test_the_market_status_is_read_once_for_both_its_readers(self):
+        pf._CACHE.update(at=None, value=None)
+        calls = []
+
+        def status():
+            calls.append(1)
+            return self.status()
+
+        import bootstrap
+        with mock.patch.object(bootstrap, "status", side_effect=status), \
+                mock.patch.object(pf, "statements",
+                                  return_value={"state": pf.FRESH, "version": "s"}), \
+                mock.patch.object(pf, "funds", return_value={"state": pf.FRESH, "version": "v"}):
+            answer = pf.fundamental(now=NOW, fresh=True)
+        pf._CACHE.update(at=None, value=None)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(answer["parts"]["prices"]["state"], pf.FRESH)
+
+
 class FundsTests(unittest.TestCase):
 
     def test_todays_report_is_fresh_and_an_old_one_behind(self):
@@ -117,7 +162,8 @@ class AnswerTests(unittest.TestCase):
     def test_one_part_that_fails_does_not_cost_the_others(self):
         with mock.patch.object(pf, "statements", side_effect=RuntimeError("boom")), \
                 mock.patch.object(pf, "funds", return_value={"state": pf.FRESH, "version": "v"}), \
-                mock.patch.object(pf, "outlook", return_value={"state": pf.BEHIND, "version": "o"}):
+                mock.patch.object(pf, "outlook", return_value={"state": pf.BEHIND, "version": "o"}), \
+                mock.patch.object(pf, "prices", return_value={"state": pf.FRESH, "version": "p"}):
             answer = pf.fundamental(now=NOW, fresh=True)
         self.assertEqual(answer["parts"]["statements"]["state"], pf.UNKNOWN)
         self.assertIn("boom", answer["parts"]["statements"]["error"])
@@ -133,7 +179,8 @@ class AnswerTests(unittest.TestCase):
 
         with mock.patch.object(pf, "statements", side_effect=statements), \
                 mock.patch.object(pf, "funds", return_value={"state": pf.FRESH, "version": "v"}), \
-                mock.patch.object(pf, "outlook", return_value={"state": pf.FRESH, "version": "o"}):
+                mock.patch.object(pf, "outlook", return_value={"state": pf.FRESH, "version": "o"}), \
+                mock.patch.object(pf, "prices", return_value={"state": pf.FRESH, "version": "p"}):
             pf.fundamental(now=NOW)
             pf.fundamental(now=NOW)
         self.assertEqual(len(calls), 1)

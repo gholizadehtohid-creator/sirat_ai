@@ -27,6 +27,10 @@ The parts and what they rest on:
               session (bootstrap's own "behind").
   funds       the funds and holdings card: the daily report
               (fund_analysis.py), fresh when built within FUND_HOURS.
+  prices      the market's prices alone -- the market watch and the daily
+              bars (bootstrap's "behind") -- for the panel's home page
+              (2026-12-06), whose cards for today, the assets, the market
+              and the basket all stand on them.
 """
 
 import json
@@ -162,6 +166,30 @@ def outlook(now, statements_part, status=None, monthly=None):
                 prices["history"].get("updated_at")))}
 
 
+def prices(now, status=None):
+    """The market watch and the daily bars: fresh unless one misses a
+    session the market has had (bootstrap's own "behind")."""
+
+    if status is None:
+        import bootstrap
+        status = bootstrap.status()
+    parts = {name: status.get(name) or {} for name in ("snapshot", "history")}
+    missing = [name for name, s in parts.items()
+               if not s.get("present") or s.get("behind")]
+    if not parts["history"].get("present"):
+        state = UNKNOWN
+    elif missing:
+        state = BEHIND
+    else:
+        state = FRESH
+    return {"state": state, "why": "missing" if missing else None,
+            "prices_behind": missing,
+            "snapshot_at": parts["snapshot"].get("updated_at"),
+            "bars_at": parts["history"].get("updated_at"),
+            "version": "|".join(str(parts[n].get("updated_at") or "")
+                                for n in ("snapshot", "history"))}
+
+
 def funds(now, report=None):
     """The funds and holdings card: the daily report."""
 
@@ -186,7 +214,8 @@ def funds(now, report=None):
 
 
 def fundamental(now=None, fresh=False):
-    """{"now", "parts": {statements, outlook, funds}}; cached CACHE_SECONDS."""
+    """{"now", "parts": {statements, outlook, funds, prices}}; cached
+    CACHE_SECONDS. bootstrap.status() is read once for both its readers."""
 
     with _LOCK:
         cached, at = _CACHE["value"], _CACHE["at"]
@@ -195,9 +224,19 @@ def fundamental(now=None, fresh=False):
 
     now = now or datetime.now(timezone.utc)
     parts = {}
+    status = {}
+
+    def market_status():
+        if "value" not in status:
+            import bootstrap
+            status["value"] = bootstrap.status()
+        return status["value"]
+
     for name, build in (("statements", lambda: statements(now)),
-                        ("outlook", lambda: outlook(now, parts["statements"])),
-                        ("funds", lambda: funds(now))):
+                        ("outlook", lambda: outlook(now, parts["statements"],
+                                                    status=market_status())),
+                        ("funds", lambda: funds(now)),
+                        ("prices", lambda: prices(now, status=market_status()))):
         try:
             parts[name] = build()
         except Exception as exc:                                # noqa: BLE001

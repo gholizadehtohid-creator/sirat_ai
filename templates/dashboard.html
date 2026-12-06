@@ -36,6 +36,7 @@
        its data the first time it is opened. -->
   <nav class="tabs" id="tabs" role="tablist">
     <button class="tab tab-guide" role="tab" data-tab="guide">راهنما</button>
+    <button class="tab" role="tab" data-tab="home">خانه</button>
     <button class="tab" role="tab" data-tab="summary">امروز</button>
     <button class="tab" role="tab" data-tab="assets">دارایی و صندوق‌ها</button>
     <button class="tab" role="tab" data-tab="market">بازار و پول</button>
@@ -124,6 +125,109 @@
 
 
 
+
+  <!-- ================= HOME (2026-12-06) =================
+       The owner asked for the fundamental section's page for the whole
+       panel: a banner and a large illustrated card per tab. The banner
+       draws the real index of the last sessions (/api/welcome) rising
+       toward the «طلوع» sun; each card carries one real figure and how
+       fresh its data is (/api/freshness, the loaders). The panel opens here;
+       a link with #tab still opens its tab. Pictures: tools/hub_art.py. -->
+
+  <section class="tab-panel" role="tabpanel" data-tab="home">
+    <div class="home">
+      <div class="home-hero">
+        <img class="home-hero-art" src="{{ url_for('static', filename='img/hub/home.svg') }}" alt="" decoding="async">
+        <div class="home-chart" id="homeChart" aria-hidden="true"></div>
+        <div class="home-hero-text">
+          <div class="home-brand">
+            <img class="home-logo" src="{{ url_for('static', filename='img/sirat-logo.svg') }}" alt="" decoding="async">
+            <div>
+              <div class="home-word" dir="ltr">SIRAT <span>AI</span></div>
+              <div class="home-sub">مدیریت هوشمند سبد سهام بورس تهران</div>
+            </div>
+          </div>
+          <p class="home-date" id="homeDate"></p>
+          <div class="home-index" id="homeIndex"></div>
+          <div class="hub-chips" id="homeChips"></div>
+        </div>
+      </div>
+      <div class="home-grid">
+      <button type="button" class="home-card fr-unknown" data-open="summary">
+        <span class="hm-art" aria-hidden="true"><img src="{{ url_for('static', filename='img/hub/home-today.svg') }}" alt="" decoding="async"></span>
+        <span class="hm-body">
+          <span class="hm-title">امروز</span>
+          <span class="hm-desc">برنامه‌ی امروز و دیده‌بان سبد من</span>
+          <span class="hm-fig"><strong data-home-fig="summary">…</strong><span data-home-unit="summary"></span></span>
+          <span class="hm-foot"><span class="sb-status"><span class="sb-dot" aria-hidden="true"></span><span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span><span class="hc-go">ورود</span></span>
+        </span>
+      </button>
+      <button type="button" class="home-card fr-unknown" data-open="assets">
+        <span class="hm-art" aria-hidden="true"><img src="{{ url_for('static', filename='img/hub/home-assets.svg') }}" alt="" decoding="async"></span>
+        <span class="hm-body">
+          <span class="hm-title">دارایی و صندوق‌ها</span>
+          <span class="hm-desc">سهم سهام، طلا و درآمد ثابت؛ ارزان‌ترین راه هر بخش</span>
+          <span class="hm-fig"><strong data-home-fig="assets">…</strong><span data-home-unit="assets"></span></span>
+          <span class="hm-foot"><span class="sb-status"><span class="sb-dot" aria-hidden="true"></span><span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span><span class="hc-go">ورود</span></span>
+        </span>
+      </button>
+      <button type="button" class="home-card fr-unknown" data-open="market">
+        <span class="hm-art" aria-hidden="true"><img src="{{ url_for('static', filename='img/hub/home-market.svg') }}" alt="" decoding="async"></span>
+        <span class="hm-body">
+          <span class="hm-title">بازار و پول</span>
+          <span class="hm-desc">ارزانی بازار، دلار و طلا و نفت، ورود پول حقیقی</span>
+          <span class="hm-fig"><strong data-home-fig="market">…</strong><span data-home-unit="market"></span></span>
+          <span class="hm-foot"><span class="sb-status"><span class="sb-dot" aria-hidden="true"></span><span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span><span class="hc-go">ورود</span></span>
+        </span>
+      </button>
+      <button type="button" class="home-card fr-unknown" data-open="codal">
+        <span class="hm-art" aria-hidden="true"><img src="{{ url_for('static', filename='img/hub/home-codal.svg') }}" alt="" decoding="async"></span>
+        <span class="hm-body">
+          <span class="hm-title">کدال و رویدادها</span>
+          <span class="hm-desc">اطلاعیه‌های مهم و تقویم مجمع، سود و افزایش سرمایه</span>
+          <span class="hm-fig"><strong data-home-fig="codal">…</strong><span data-home-unit="codal"></span></span>
+          <span class="hm-foot"><span class="sb-status"><span class="sb-dot" aria-hidden="true"></span><span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span><span class="hc-go">ورود</span></span>
+        </span>
+      </button>
+      <button type="button" class="home-card fr-unknown" data-open="stocks">
+        <span class="hm-art" aria-hidden="true"><img src="{{ url_for('static', filename='img/hub/home-stocks.svg') }}" alt="" decoding="async"></span>
+        <span class="hm-body">
+          <span class="hm-title">سهام و سبد</span>
+          <span class="hm-desc">سبد پیشنهادی کاغذی: ترکیب، صنایع و ریسک</span>
+          <span class="hm-fig"><strong data-home-fig="stocks">…</strong><span data-home-unit="stocks">سبد در حال ساخت</span></span>
+          <span class="hm-foot"><span class="sb-status"><span class="sb-dot" aria-hidden="true"></span><span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span><span class="hc-go">ورود</span></span>
+        </span>
+      </button>
+      <button type="button" class="home-card fr-unknown" data-open="live">
+        <span class="hm-art" aria-hidden="true"><img src="{{ url_for('static', filename='img/hub/home-live.svg') }}" alt="" decoding="async"></span>
+        <span class="hm-body">
+          <span class="hm-title">بازار زنده</span>
+          <span class="hm-desc">جلسه‌ی امروز: صف‌ها و قدرت خریدار حقیقی</span>
+          <span class="hm-fig"><strong data-home-fig="live">…</strong><span data-home-unit="live"></span></span>
+          <span class="hm-foot"><span class="sb-status"><span class="sb-dot" aria-hidden="true"></span><span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span><span class="hc-go">ورود</span></span>
+        </span>
+      </button>
+      <button type="button" class="home-card fr-unknown" data-open="analysis">
+        <span class="hm-art" aria-hidden="true"><img src="{{ url_for('static', filename='img/hub/home-analysis.svg') }}" alt="" decoding="async"></span>
+        <span class="hm-body">
+          <span class="hm-title">تحلیل‌ها</span>
+          <span class="hm-desc">وضعیت بازار، شاخص‌ها، صنایع، بنیادی کدال و …</span>
+          <span class="hm-fig"><strong data-home-fig="analysis">…</strong><span data-home-unit="analysis"></span></span>
+          <span class="hm-foot"><span class="sb-status"><span class="sb-dot" aria-hidden="true"></span><span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span><span class="hc-go">ورود</span></span>
+        </span>
+      </button>
+      <button type="button" class="home-card fr-unknown" data-open="guide">
+        <span class="hm-art" aria-hidden="true"><img src="{{ url_for('static', filename='img/hub/home-guide.svg') }}" alt="" decoding="async"></span>
+        <span class="hm-body">
+          <span class="hm-title">راهنما</span>
+          <span class="hm-desc">داده‌ها کی به‌روز می‌شوند و از کجا شروع کنم</span>
+          <span class="hm-fig"><strong data-home-fig="guide">…</strong><span data-home-unit="guide"></span></span>
+          <span class="hm-foot"><span class="sb-status"><span class="sb-dot" aria-hidden="true"></span><span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span><span class="hc-go">ورود</span></span>
+        </span>
+      </button>
+      </div>
+    </div>
+  </section>
 
   <section class="tab-panel" role="tabpanel" data-tab="summary">
 

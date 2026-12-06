@@ -55,6 +55,19 @@ class HubArtTests(unittest.TestCase):
         self.assertIn('HUB_ART}banner.svg', js)
         self.assertIn('HUB_ART}band.svg', js)
 
+    def test_every_picture_of_the_panel_home_exists(self):
+        # The panel's home page (2026-12-06) names its pictures in the template.
+        html = read("templates", "dashboard.html")
+        names = set(re.findall(r'img/hub/(home[\w-]*)\.svg', html))
+        self.assertEqual(len(names), 9, names)
+        for name in names:
+            with self.subTest(name=name):
+                self.assertIn(f"{name}.svg", hub_art.PICTURES)
+        # ...and each card opens a tab that the template has.
+        for tab in re.findall(r'class="home-card[^"]*" data-open="(\w+)"', html):
+            with self.subTest(tab=tab):
+                self.assertIn(f'data-tab="{tab}"', html)
+
     def test_every_part_of_the_page_is_a_card_of_the_template(self):
         js = read("static", "js", "panel.js")
         html = read("templates", "dashboard.html")

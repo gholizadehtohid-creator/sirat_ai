@@ -2924,7 +2924,7 @@ a.button {
 }
 
 /* The state, the same on a button and on a page's card (.hub). */
-:is(.subnav, .hub) .sb-status {
+:is(.subnav, .hub, .home) .sb-status {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2936,10 +2936,10 @@ a.button {
   white-space: nowrap;
 }
 
-:is(.subnav, .hub) .sb-detail { overflow: hidden; text-overflow: ellipsis; }
-:is(.subnav, .hub) .sb-state { flex: none; font-weight: 700; color: var(--text-secondary); }
+:is(.subnav, .hub, .home) .sb-detail { overflow: hidden; text-overflow: ellipsis; }
+:is(.subnav, .hub, .home) .sb-state { flex: none; font-weight: 700; color: var(--text-secondary); }
 
-:is(.subnav, .hub) .sb-dot {
+:is(.subnav, .hub, .home) .sb-dot {
   flex: none;
   width: 9px;
   height: 9px;
@@ -2948,26 +2948,26 @@ a.button {
   box-sizing: border-box;
 }
 
-:is(.subnav, .hub) .fr-fresh .sb-dot {
+:is(.subnav, .hub, .home) .fr-fresh .sb-dot {
   background: var(--success-text);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-text) 22%, transparent);
 }
-:is(.subnav, .hub) .fr-fresh .sb-state { color: var(--success-text); }
+:is(.subnav, .hub, .home) .fr-fresh .sb-state { color: var(--success-text); }
 
-:is(.subnav, .hub) .fr-behind .sb-dot { background: transparent; border: 2px solid var(--warning-text); }
-:is(.subnav, .hub) .fr-behind .sb-state { color: var(--warning-text); }
+:is(.subnav, .hub, .home) .fr-behind .sb-dot { background: transparent; border: 2px solid var(--warning-text); }
+:is(.subnav, .hub, .home) .fr-behind .sb-state { color: var(--warning-text); }
 
-:is(.subnav, .hub) .fr-unknown .sb-dot { background: transparent; border: 1.5px dashed var(--text-muted); }
+:is(.subnav, .hub, .home) .fr-unknown .sb-dot { background: transparent; border: 1.5px dashed var(--text-muted); }
 
-:is(.subnav, .hub) .fr-busy .sb-dot { background: var(--accent); animation: sb-pulse 1.1s ease-in-out infinite; }
-:is(.subnav, .hub) .fr-busy .sb-state { color: var(--accent-text); }
+:is(.subnav, .hub, .home) .fr-busy .sb-dot { background: var(--accent); animation: sb-pulse 1.1s ease-in-out infinite; }
+:is(.subnav, .hub, .home) .fr-busy .sb-state { color: var(--accent-text); }
 
-:is(.subnav, .hub) .fr-failed .sb-dot { background: var(--danger-text); border-radius: 2px; }
-:is(.subnav, .hub) .fr-failed .sb-state { color: var(--danger-text); }
+:is(.subnav, .hub, .home) .fr-failed .sb-dot { background: var(--danger-text); border-radius: 2px; }
+:is(.subnav, .hub, .home) .fr-failed .sb-state { color: var(--danger-text); }
 
 /* New data since the part was last looked at: the mark becomes a gold
    star, a gold badge rises on the corner, and a gold ring goes round. */
-:is(.subnav, .hub) .sb-new {
+:is(.subnav, .hub, .home) .sb-new {
   display: none;
   position: absolute;
   top: -9px;
@@ -2982,7 +2982,7 @@ a.button {
   box-shadow: 0 0 0 2px var(--card);
 }
 
-:is(.subnav .sub-btn, .hub .hub-card).is-new {
+:is(.subnav .sub-btn, .hub .hub-card, .home .home-card).is-new {
   border-color: var(--gold);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 24%, transparent);
 }
@@ -2990,8 +2990,8 @@ a.button {
   box-shadow: inset 0 -3px 0 var(--gold), inset 0 0 0 1px var(--accent),
               0 0 0 3px color-mix(in srgb, var(--gold) 24%, transparent);
 }
-:is(.subnav .sub-btn, .hub .hub-card).is-new .sb-new { display: inline-block; }
-:is(.subnav .sub-btn, .hub .hub-card).is-new .sb-dot {
+:is(.subnav .sub-btn, .hub .hub-card, .home .home-card).is-new .sb-new { display: inline-block; }
+:is(.subnav .sub-btn, .hub .hub-card, .home .home-card).is-new .sb-dot {
   width: 13px;
   height: 13px;
   border: 0;
@@ -3001,7 +3001,7 @@ a.button {
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
   animation: sb-twinkle 1.8s ease-in-out infinite;
 }
-:is(.subnav .sub-btn, .hub .hub-card).just-new { animation: sb-glow 1.4s ease-out 2; }
+:is(.subnav .sub-btn, .hub .hub-card, .home .home-card).just-new { animation: sb-glow 1.4s ease-out 2; }
 
 @keyframes sb-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
@@ -3032,13 +3032,13 @@ a.button {
 @media (prefers-reduced-motion: reduce) {
   .subnav .sub-btn { transition: none; }
   .subnav .sub-btn:hover { transform: none; }
-  :is(.subnav, .hub) .fr-busy .sb-dot, :is(.subnav .sub-btn, .hub .hub-card).just-new,
-  :is(.subnav .sub-btn, .hub .hub-card).is-new .sb-dot { animation: none; }
+  :is(.subnav, .hub, .home) .fr-busy .sb-dot, :is(.subnav .sub-btn, .hub .hub-card, .home .home-card).just-new,
+  :is(.subnav .sub-btn, .hub .hub-card, .home .home-card).is-new .sb-dot { animation: none; }
 }
 
 @media (forced-colors: active) {
   .subnav .sub-btn.is-on { border: 2px solid Highlight; }
-  :is(.subnav .sub-btn, .hub .hub-card).is-new .sb-new { border: 1px solid CanvasText; }
+  :is(.subnav .sub-btn, .hub .hub-card, .home .home-card).is-new .sb-new { border: 1px solid CanvasText; }
 }
 
 @media (forced-colors: active) {
@@ -3375,4 +3375,229 @@ a.button {
 @media (forced-colors: active) {
   .hub-hero-text h2 { background: none; color: CanvasText; }
   .hub .hub-card.is-new { border: 2px solid Highlight; }
+}
+
+/* ---------- the panel's home (2026-12-06) ----------
+   A banner over the real index (drawn by panel.js drawHomeChart) and a card
+   per tab, landscape, the picture at its side -- so the banner and all
+   eight cards fit a 730 px window. On this page the status rows (loading,
+   health) come after the cards: .wrap becomes a column and orders them. */
+.tab[data-tab="home"] {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7'/%3E%3Cpath d='M5 10v10h14V10'/%3E%3Cpath d='M10 20v-6h4v6'/%3E%3C/svg%3E");
+}
+
+.wrap.on-home { display: flex; flex-direction: column; }
+.wrap.on-home > .status-row { order: 1; margin-top: 16px; }
+.wrap.on-home > .footnote { order: 2; }
+/* A short tab opened from a card can still come up under the tab bar:
+   without the room, the document ends and the scroll stops short. */
+.wrap:not(.on-home) > .tab-panel.is-active { min-height: calc(100vh - var(--subnav-top, 72px) - 16px); }
+
+:is(.subnav, .hub, .home) .fr-idle .sb-dot { background: var(--text-muted); }
+
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 190px;
+  border-radius: 20px;
+  border: var(--frame-w, 1px) solid color-mix(in srgb, #f7c948 50%, var(--frame, var(--border)));
+  background: #081128;
+  box-shadow: var(--shadow-md);
+}
+.home-hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+}
+.home-chart {
+  position: absolute;
+  z-index: -1;
+  top: 26px;
+  bottom: 30px;
+  left: 2%;
+  width: 54%;
+}
+.home-chart svg { display: block; overflow: visible; }
+.home-pulse { transform-box: fill-box; transform-origin: center; animation: home-pulse 2.4s ease-out infinite; }
+@keyframes home-pulse {
+  0% { transform: scale(0.6); opacity: 1; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+.home-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(100%, 600px);
+  min-height: 190px;
+  padding: 16px 28px 14px;
+  color: #fff;
+}
+.home-brand { display: flex; align-items: center; gap: 14px; }
+.home-logo {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+}
+.home-word {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 3px;
+  background: linear-gradient(90deg, #ffffff 40%, #fde68a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-align: right;
+}
+.home-word span {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border: 1.5px solid #f7c948;
+  border-radius: 6px;
+  background: none;
+  color: #fde68a;
+  -webkit-text-fill-color: #fde68a;
+  font-size: 15px;
+  letter-spacing: 1px;
+  vertical-align: middle;
+}
+.home-sub { color: #cfd8e6; font-size: 13px; }
+.home-date { margin: 2px 0 0; color: #9fc2f7; font-size: 13px; font-weight: 600; line-height: 1.6; }
+.home-index { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.home-index .hi-label { color: #cfd8e6; font-size: 13px; }
+.home-index strong { color: #fff; font-size: 25px; font-weight: 800; line-height: 1.25; }
+.home-index .hi-date { color: #9fb0cc; font-size: 12px; }
+.home .hi-up { color: #3ccb7f; font-weight: 800; font-style: normal; }
+.home .hi-down { color: #f27a7a; font-weight: 800; font-style: normal; }
+.home-index .hi-up, .home-index .hi-down { font-size: 15px; }
+#homeChips { margin-top: auto; }
+#homeChips em { font-size: 12px; }
+.home-health {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(253, 230, 138, 0.38);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+  color: #cfd8e6;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.home-health::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #3ccb7f;
+}
+.home-health.is-warn::before { background: #f5b83d; }
+.home-health b { color: #fde68a; font-weight: 800; }
+.home-health:hover { background: rgba(255, 255, 255, 0.14); border-color: #fde68a; color: #fff; }
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.home .home-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 150px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: var(--frame-w, 1px) solid var(--frame, var(--border));
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font-weight: 400;
+  line-height: normal;
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.home .home-card:hover {
+  transform: translateY(-3px);
+  background: var(--card);
+  border-color: var(--gold);
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.55),
+              0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent);
+}
+.home .home-card:active { transform: translateY(-1px); }
+.home .home-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.hm-art {
+  position: relative;
+  flex: none;
+  width: 38%;
+  max-width: 132px;
+  overflow: hidden;
+  border-inline-end: var(--frame-w, 1px) solid var(--frame, var(--border));
+  background: #0c1a3d;
+}
+.hm-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.home .home-card:hover .hm-art img { transform: scale(1.06); }
+.hm-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 13px 9px;
+}
+.hm-title { font-size: 16px; font-weight: 800; line-height: 1.5; }
+.hm-desc { color: var(--text-secondary); font-size: 12.5px; line-height: 1.7; }
+.hm-fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin-top: auto; }
+.hm-fig strong { font-size: 21px; font-weight: 800; line-height: 1.35; }
+.hm-fig span { color: var(--text-muted); font-size: 12px; }
+.hm-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+.hm-foot .sb-status { flex: 1; }
+.home .home-card:hover .hc-go::after { transform: translateX(-3px) rotate(45deg); }
+
+@media (max-width: 1100px) {
+  .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .home-hero-text { width: 100%; padding: 18px; }
+  .home-chart { width: 96%; opacity: 0.45; }
+  .home-word { font-size: 24px; }
+}
+@media (max-width: 560px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-pulse { animation: none; }
+  .home .home-card, .hm-art img { transition: none; }
+  .home .home-card:hover, .home .home-card:active, .home .home-card:hover .hm-art img { transform: none; }
+}
+@media (forced-colors: active) {
+  .home-word { background: none; color: CanvasText; }
 }
