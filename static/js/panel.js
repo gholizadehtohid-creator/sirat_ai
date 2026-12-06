@@ -7431,7 +7431,7 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------- the panel's home (2026-12-06) ----------
    The owner asked for the fundamental section's page for the whole panel.
-   A banner (the logo, SIRAT AI, today's date, the index, the dollar, the
+   A banner (the logo, the name, today's date, the index, the dollar, the
    system's health) over the real index of the last sessions, rising toward
    the «طلوع» sun of the banner's art; then a card per tab, each with its
    picture, one real figure and how fresh its data is. The figures come from

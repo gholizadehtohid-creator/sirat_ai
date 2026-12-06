@@ -236,13 +236,6 @@ header.top {
   line-height: 1.1;
 }
 
-.brand span {
-  color: var(--text-muted);
-  font-weight: 400;
-  margin-inline-start: 8px;
-  font-size: 13px;
-  letter-spacing: 0;
-}
 
 .top-actions {
   display: flex;
@@ -1591,33 +1584,31 @@ header.top {
   line-height: 1.2;
 }
 
-/* The mark: the first letter of صراط on an azure tile, with one highlight. */
-.brand::before {
-  content: "ص";
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  font-size: 21px;
-  font-weight: 800;
-  color: #fff;
-  background:
-    radial-gradient(120% 90% at 85% 10%, rgba(255, 255, 255, 0.28), transparent 55%),
-    linear-gradient(145deg, #3b82f6, #1d4ed8 60%, #1e3a8a);
-  box-shadow: 0 6px 16px -6px rgba(37, 99, 214, 0.55),
-              inset 0 -1px 0 rgba(0, 0, 0, 0.15);
+/* The mark (2026-12-06, the name فرابین): the sunrise medallion and the
+   drawn word beside it, the Latin name and the line under. */
+.brand-logo {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  filter: drop-shadow(0 6px 12px rgba(201, 146, 42, 0.35));
 }
-
-.brand span {
-  flex-basis: 100%;
-  order: 2;
-  margin: -8px 0 0;
-  padding-inline-start: 52px;
+.brand-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brand-word { height: 36px; }
+.brand-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-muted);
-  letter-spacing: 0;
+  white-space: nowrap;
+}
+.brand-latin {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: var(--gold-text);
 }
 
 .top-actions { gap: 8px; }
@@ -2405,9 +2396,8 @@ td:first-child { font-weight: 600; color: var(--text-primary); }
 @media (max-width: 760px) {
   .wrap { padding: 12px 12px 56px; }
   header.top { gap: 10px; }
-  .brand { font-size: 18px; }
-  .brand::before { width: 36px; height: 36px; font-size: 19px; }
-  .brand span { padding-inline-start: 48px; }
+  .brand-logo { width: 40px; height: 40px; }
+  .brand-word { height: 31px; }
   .top-actions { width: 100%; }
   .top-actions button { flex: 1; }
   .tabs { top: 6px; margin-inline: -4px; border-radius: 12px; }
@@ -3445,32 +3435,16 @@ a.button {
   height: 52px;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
 }
-.home-word {
+.home-brand-text { display: flex; flex-direction: column; gap: 2px; }
+.home-word { height: 40px; }
+.home-sub { display: flex; align-items: center; gap: 8px; color: #cfd8e6; font-size: 13px; }
+.home-latin {
   font-family: "Segoe UI", system-ui, sans-serif;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 3px;
-  background: linear-gradient(90deg, #ffffff 40%, #fde68a);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-align: right;
-}
-.home-word span {
-  display: inline-block;
-  margin-left: 4px;
-  padding: 1px 7px;
-  border: 1.5px solid #f7c948;
-  border-radius: 6px;
-  background: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
   color: #fde68a;
-  -webkit-text-fill-color: #fde68a;
-  font-size: 15px;
-  letter-spacing: 1px;
-  vertical-align: middle;
 }
-.home-sub { color: #cfd8e6; font-size: 13px; }
 .home-date { margin: 2px 0 0; color: #9fc2f7; font-size: 13px; font-weight: 600; line-height: 1.6; }
 .home-index { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .home-index .hi-label { color: #cfd8e6; font-size: 13px; }
@@ -3588,7 +3562,7 @@ a.button {
 @media (max-width: 720px) {
   .home-hero-text { width: 100%; padding: 18px; }
   .home-chart { width: 96%; opacity: 0.45; }
-  .home-word { font-size: 24px; }
+  .home-word { height: 36px; }
 }
 @media (max-width: 560px) {
   .home-grid { grid-template-columns: minmax(0, 1fr); }
@@ -3598,6 +3572,42 @@ a.button {
   .home .home-card, .hm-art img { transition: none; }
   .home .home-card:hover, .home .home-card:active, .home .home-card:hover .hm-art img { transform: none; }
 }
+
+/* ---------- the wordmark «فرابین» (2026-12-06) ----------
+   One drawing (templates/_wordmark.html, from tools/brand_art.py) on every
+   ground: the letters take --wm-ink-a/b, the five suns --wm-sun-a/b, and the
+   glow round the suns --wm-halo (none on a light ground, where it reads as
+   a smudge). The home banner is always night, so it sets the night values. */
+:root {
+  --wm-ink-a: #2453b8;
+  --wm-ink-b: #0b1a44;
+  --wm-sun-a: #ffd970;
+  --wm-sun-b: #d48a0e;
+  --wm-halo: 0;
+}
+:root[data-theme="dark"], .home-hero {
+  --wm-ink-a: #ffffff;
+  --wm-ink-b: #c7d3e8;
+  --wm-sun-a: #ffeaa8;
+  --wm-sun-b: #e0a526;
+  --wm-halo: 0.42;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --wm-ink-a: #ffffff;
+    --wm-ink-b: #c7d3e8;
+    --wm-sun-a: #ffeaa8;
+    --wm-sun-b: #e0a526;
+    --wm-halo: 0.42;
+  }
+}
+.wordmark { display: block; width: auto; overflow: visible; }
+.wordmark .wm-ink-a { stop-color: var(--wm-ink-a); }
+.wordmark .wm-ink-b { stop-color: var(--wm-ink-b); }
+.wordmark .wm-sun-a { stop-color: var(--wm-sun-a); }
+.wordmark .wm-sun-b { stop-color: var(--wm-sun-b); }
+.wordmark .wm-halo { fill: var(--wm-sun-b); opacity: var(--wm-halo); }
 @media (forced-colors: active) {
-  .home-word { background: none; color: CanvasText; }
+  .wordmark .wm-body, .wordmark .wm-suns { fill: CanvasText; }
+  .wordmark .wm-halo { display: none; }
 }

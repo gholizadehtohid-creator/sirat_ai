@@ -1,20 +1,30 @@
+{% from "_wordmark.html" import wordmark -%}
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SIRAT AI — مدیریت هوشمند سبد سهام</title>
+<title>فرابین — مدیریت هوشمند سبد سهام</title>
 <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="{{ url_for('static', filename='fonts/VazirmatnFD-wght.woff') }}" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/panel.css') }}">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232563d6'/><path d='M7 21l6-6 4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/sirat-logo.svg') }}">
 </head>
 <body>
 <div class="wrap">
 
   <header class="top">
-    <div class="brand">SIRAT AI <span>مدیریت هوشمند سبد سهام بورس تهران</span></div>
+    <!-- The name, فرابین (the owner, 2026-12-06, in place of SIRAT): the
+         sunrise medallion and the drawn word, its dots five gold suns
+         (tools/brand_art.py). -->
+    <div class="brand">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/sirat-logo.svg') }}" alt="" width="46" height="46">
+      <div class="brand-text">
+        {{ wordmark("top", "brand-word") }}
+        <span class="brand-sub"><b class="brand-latin" dir="ltr">FARABIN</b>مدیریت هوشمند سبد سهام بورس تهران</span>
+      </div>
+    </div>
     <div class="top-actions">
       <!-- A symbol, from anywhere on the page: «بررسی» opens its fundamental
            read in the analysis tab, «PDF» its report. Both lived only inside
@@ -142,9 +152,9 @@
         <div class="home-hero-text">
           <div class="home-brand">
             <img class="home-logo" src="{{ url_for('static', filename='img/sirat-logo.svg') }}" alt="" decoding="async">
-            <div>
-              <div class="home-word" dir="ltr">SIRAT <span>AI</span></div>
-              <div class="home-sub">مدیریت هوشمند سبد سهام بورس تهران</div>
+            <div class="home-brand-text">
+              {{ wordmark("home", "home-word") }}
+              <div class="home-sub"><b class="home-latin" dir="ltr">FARABIN</b>مدیریت هوشمند سبد سهام بورس تهران</div>
             </div>
           </div>
           <p class="home-date" id="homeDate"></p>
@@ -233,7 +243,7 @@
 
   <!-- A first-visit nudge towards the guide; hidden once dismissed. -->
   <div class="guide-nudge hidden" id="guideNudge" dir="rtl" lang="fa">
-    <span>تازه با صراط آشنا شده‌اید؟ در سه دقیقه ببینید به چه دردتان می‌خورد و هر کاری را کِی انجام دهید.</span>
+    <span>تازه با فرابین آشنا شده‌اید؟ در سه دقیقه ببینید به چه دردتان می‌خورد و هر کاری را کِی انجام دهید.</span>
     <button type="button" class="primary" data-goto="guide:guideRoutine">نمایش راهنما</button>
     <button type="button" class="link" id="guideNudgeClose" aria-label="بستن">✕</button>
   </div>
@@ -2015,7 +2025,7 @@
     <div class="guide-hero">
       <div class="guide-hero-text">
         <span class="guide-kicker">راهنمای سه‌دقیقه‌ای</span>
-        <h2>صراط؛ دستیار سرمایه‌گذاری شما در بورس تهران</h2>
+        <h2>فرابین؛ دستیار سرمایه‌گذاری شما در بورس تهران</h2>
         <p>برای <strong>چند تصمیم درست در سال</strong> ساخته شده، نه برای حدس‌زدن
         سهم برنده‌ی فردا. اطلاعات کدال، بورس و بازار طلا را خودش جمع می‌کند،
         خطاهایش را پالایش می‌کند و نتیجه را به زبان ساده جلوی شما می‌گذارد.</p>
@@ -2195,7 +2205,7 @@
       </details>
     </div>
 
-    <p class="guide-foot">صراط ابزار کمک به تصمیم است، نه مشاور سرمایه‌گذاری. هر عدد یک
+    <p class="guide-foot">فرابین ابزار کمک به تصمیم است، نه مشاور سرمایه‌گذاری. هر عدد یک
     برآورد است، نه پیش‌بینی قطعی؛ تصمیم نهایی و مسئولیت آن با شماست.</p>
 
   </section>

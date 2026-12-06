@@ -21,7 +21,6 @@ body.welcome {
   /* The name is set in Latin (2026-11-26): the system's own display face,
      so nothing is downloaded; Vazirmatn's Latin is the fallback. */
   --w-latin: "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", Arial, var(--font);
-  --w-title-ink: linear-gradient(100deg, #f8fafc 0%, #dde6f3 46%, #f6d77e 78%, #c9922a 100%);
   min-height: 100vh;
   margin: 0;
   overflow-x: hidden;
@@ -81,10 +80,12 @@ body.welcome {
 .w-logo { width: 46px; height: 46px; border-radius: 50%;
           box-shadow: 0 8px 22px -8px rgba(201, 146, 42, 0.65); }
 .w-brand-text { display: flex; flex-direction: column; line-height: 1.25; gap: 2px; }
-.w-brand-text small { font-size: 11.5px; color: var(--text-muted); }
-.w-latin { font-family: var(--w-latin); font-size: 19px; font-weight: 700; letter-spacing: 0.14em;
-           text-align: right; unicode-bidi: isolate; }
-.w-latin span { color: var(--w-gold); font-weight: 600; }
+.w-brand-text small { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted); }
+/* The name (2026-12-06): the drawn word «فرابین» (panel.css .wordmark), the
+   Latin name small and tracked beside the line under it. */
+.w-brand-word { height: 32px; }
+.w-latin-mini { font-family: var(--w-latin); font-size: 9.5px; font-weight: 700;
+                letter-spacing: 0.32em; color: var(--w-gold); }
 .w-nav { display: flex; gap: 6px; padding: 5px; border-radius: 12px;
          border: var(--frame-w) solid var(--w-glass-line); background: var(--w-glass);
          -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
@@ -123,38 +124,14 @@ body.welcome {
   animation: w-beat 2.4s ease-in-out infinite;
 }
 @keyframes w-beat { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--w-up) 8%, transparent); } }
-.w-title {
-  display: flex; align-items: flex-start; justify-content: flex-end; gap: 0.14em;
-  margin: 22px 0 6px; font-family: var(--w-latin); line-height: 0.95; unicode-bidi: isolate;
-}
-.w-word {
-  font-size: clamp(68px, 9.4vw, 124px); font-weight: 700; letter-spacing: 0.06em;
-  background: var(--w-title-ink);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-/* The AI badge: a gold-rimmed tag beside the name, the medallion's rim. */
-.w-ai {
-  margin-top: 0.5em; padding: 0.28em 0.5em 0.24em; border-radius: 0.45em;
-  font-size: clamp(15px, 1.7vw, 22px); font-weight: 700; letter-spacing: 0.14em; color: var(--w-gold-soft);
-  border: 1.5px solid color-mix(in srgb, var(--w-gold) 70%, transparent);
-  background: color-mix(in srgb, var(--w-gold) 10%, transparent);
-}
+.w-title { display: flex; justify-content: flex-start; margin: 18px 0 10px; line-height: 1; }
+.w-wordmark { height: clamp(70px, 7.6vw, 102px); }
 .w-kicker {
   display: flex; align-items: center; justify-content: flex-end; gap: 12px;
   margin: 0 0 18px; font-family: var(--w-latin); font-size: 12.5px; font-weight: 600;
   letter-spacing: 0.32em; text-transform: uppercase; color: var(--text-muted); unicode-bidi: isolate;
 }
 .w-kicker i { width: 5px; height: 5px; border-radius: 50%; background: var(--w-gold); }
-:root[data-theme="light"] body.welcome {
-  --w-title-ink: linear-gradient(100deg, #0b1a44 0%, #1747b8 55%, #c9922a 100%);
-}
-:root[data-theme="light"] .w-ai { color: #a8761c; }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) body.welcome {
-    --w-title-ink: linear-gradient(100deg, #0b1a44 0%, #1747b8 55%, #c9922a 100%);
-  }
-  :root:not([data-theme="dark"]) .w-ai { color: #a8761c; }
-}
 /* The slogan, «طلوع دانش» (the owner's own words, 2026-11-26): two words, set
    larger than the old line, «طلوع» in the logo's gold. */
 .w-tagline { margin: 6px 0 14px; font-size: clamp(26px, 3.2vw, 38px); font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); }
@@ -418,4 +395,4 @@ body.welcome {
   .w-stat, .w-card { animation: none; opacity: 1; transform: none; }
   .w-cta, .w-cta svg, .w-card { transition: none; }
 }
-.w-foot-brand .w-latin { font-size: 15px; }
+.w-foot-word { height: 24px; }

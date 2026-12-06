@@ -1,9 +1,10 @@
+{% from "_wordmark.html" import wordmark -%}
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SIRAT AI — مدیریت ربات بله</title>
+<title>فرابین — مدیریت ربات بله</title>
 <link rel="preload" href="{{ url_for('static', filename='fonts/VazirmatnFD-wght.woff') }}" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/panel.css') }}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232563d6'/><path d='M7 21l6-6 4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
@@ -15,7 +16,13 @@
        127.0.0.1 only: whoever can open it is at this machine, which is the
        admin check. The token is written here and never read back. -->
   <header class="top">
-    <div class="brand">SIRAT AI <span>مدیریت ربات بله</span></div>
+    <div class="brand">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/sirat-logo.svg') }}" alt="" width="46" height="46">
+      <div class="brand-text">
+        {{ wordmark("top", "brand-word") }}
+        <span class="brand-sub"><b class="brand-latin" dir="ltr">FARABIN</b>مدیریت ربات بله</span>
+      </div>
+    </div>
     <div class="top-actions">
       <a class="button" href="/panel">→ بازگشت به پنل</a>
       <button id="reloadBtn" class="primary">↻ تازه‌سازی</button>
