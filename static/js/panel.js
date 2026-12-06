@@ -2556,6 +2556,8 @@ async function loadFundamentals(force = false) {
     } catch (err) { console.warn("codal status unavailable", err); }
 
     const n = (rep.counts || {}).scored || 0;
+    hubFigure("statements", num(n, 0),
+      `شرکت امتیازدار از ${num((rep.coverage || {}).equities || 0, 0)}`);
     setTask("fundamentals", n ? "done" : "failed",
       n ? `${n} شرکت امتیاز گرفت` : "هنوز صورت مالی‌ای ذخیره نشده",
       n ? String(n) : "");
@@ -4751,7 +4753,9 @@ async function loadOutlook(force = false) {
   if (btn) btn.disabled = true;
   paneLoad("ranking", "start");
   try {
-    renderOutlook(await getJSON(`/api/outlook${force ? "?refresh=1" : ""}`));
+    const rep = await getJSON(`/api/outlook${force ? "?refresh=1" : ""}`);
+    renderOutlook(rep);
+    hubFigure("ranking", num(rep.count ?? (rep.ranked || []).length, 0), "شرکت رتبه‌بندی‌شده");
     paneLoad("ranking", "done");
   } catch (err) {
     banner("outlookStatus", "outlookStatusText", "is-error",
@@ -4854,7 +4858,10 @@ async function loadFunds(force = false) {
   if (btn) btn.disabled = true;
   paneLoad("funds", "start");
   try {
-    renderFunds(await getJSON(`/api/funds${force ? "?refresh=1" : ""}`));
+    const rep = await getJSON(`/api/funds${force ? "?refresh=1" : ""}`);
+    renderFunds(rep);
+    const c = rep.counts || {};
+    hubFigure("funds", num(c.targets || 0, 0), `صندوق · ${num((rep.holdings || []).length, 0)} هلدینگ`);
     paneLoad("funds", "done");
   } catch (err) {
     $("fundsTable").innerHTML = "";
@@ -6814,6 +6821,8 @@ function buildLauncher() {
     if (!tile) return;
     const group = $(tile.dataset.target);
     if (!group) return;
+    // A sectioned fold opens as a page of its own, at the top, on its cards.
+    if (group.classList.contains("has-hub")) { openPage(group); return; }
     group.open = !group.open;
     if (group.open) {
       // Below the grid; bring it up only if it opened out of sight.
@@ -6850,6 +6859,9 @@ function syncLauncher() {
     tile.setAttribute("aria-expanded", on ? "true" : "false");
   });
   document.querySelector(".launcher-hint")?.classList.toggle("hidden", !!open);
+  // A page (a fold with its own cards) takes the tiles' place while open.
+  grid.closest(".tab-panel")?.classList.toggle("page-open",
+    !!(open && $(open)?.classList.contains("has-hub")));
   try { localStorage.setItem("sirat-analysis", open); } catch (e) { /* private mode */ }
 }
 
@@ -6874,23 +6886,45 @@ function launcherStatus() {
    a badge, a ring, and a star in place of the dot; looking at it -- or
    pressing it again while it is open -- loads the new data and clears it.
    The cards stay where they were in the page, so gotoCard and the deep
-   links still find them; revealPane shows the one a link points into. */
+   links still find them; revealPane shows the one a link points into.
 
-LAUNCH_ICONS.rank = "M4 6h9M4 12h6M4 18h3M18 4v16M14.5 16.5 18 20l3.5-3.5";
-LAUNCH_ICONS.pie = "M12 3a9 9 0 1 0 9 9h-9zM15 3.4A9 9 0 0 1 20.6 9H15z";
+   The section as a page of its own (the owner chose design «الف» of
+   reports/fundamental-hub-concepts.html, 2026-12-06). The tile opens it
+   in place of the tiles: a banner and four large illustrated cards (the
+   "hub" view). A card opens its part (the "pane" view) under a band with
+   the way back and the row of buttons, now with each part's picture.
+   Either view is brought up under the tab bar, so nothing needs a scroll
+   to be found. Pictures: static/img/hub, drawn by tools/hub_art.py. */
+
+const HUB_ART = "/static/img/hub/";
 
 const SUBNAV = {
   evidenceCodal: [
-    { key: "statements", pane: "fundCard", icon: "doc", part: "statements",
-      title: "صورت‌های مالی و امتیاز" },
-    { key: "lookup", pane: "outlookLookupCard", icon: "radar", part: "outlook",
-      title: "بررسی یک نماد" },
-    { key: "ranking", pane: "outlookCard", icon: "rank", part: "outlook",
-      title: "رتبه‌بندی چشم‌انداز" },
-    { key: "funds", pane: "fundsCard", icon: "pie", part: "funds",
-      title: "صندوق‌ها و هلدینگ‌ها" },
+    { key: "statements", pane: "fundCard", art: "statements", part: "statements",
+      title: "صورت‌های مالی و امتیاز",
+      desc: "وضعیت امروزِ هر شرکت از آخرین صورت مالیِ کدال، با امتیاز ۰ تا ۱۰۰" },
+    { key: "lookup", pane: "outlookLookupCard", art: "lookup", part: "outlook",
+      title: "بررسی یک نماد",
+      desc: "برآورد سود سال مالی جاری برای یک نماد، با گزارش PDF" },
+    { key: "ranking", pane: "outlookCard", art: "ranking", part: "outlook",
+      title: "رتبه‌بندی چشم‌انداز",
+      desc: "بیشترین بازده سود برآوردی سال جاری اول؛ مالی‌ها جدا با P/NAV" },
+    { key: "funds", pane: "fundsCard", art: "funds", part: "funds",
+      title: "صندوق‌ها و هلدینگ‌ها",
+      desc: "آنچه صندوق‌ها و هلدینگ‌ها در سبد دارند، به قیمت امروز" },
   ],
 };
+
+// The banner's words, per sectioned fold.
+const HUB = {
+  evidenceCodal: {
+    title: "تحلیل بنیادی کدال",
+    lead: "صورت‌های مالی، چشم‌انداز سود و سبد صندوق‌ها — یکی را انتخاب کنید.",
+  },
+};
+
+// What each card's large figure says, as its loader last found it.
+const hubFigs = {};
 
 // What brings each pane's data in again. The lookup only re-asks for a
 // symbol already on screen; with none, there is nothing to be behind.
@@ -6929,26 +6963,68 @@ function markSeen(key, version) {
   try { localStorage.setItem("sirat-seen", JSON.stringify(seen)); } catch (e) { /* private mode */ }
 }
 
+// The words-and-mark of a part's state, shared by a card and a button.
+const STATUS_MARKUP =
+  `<span class="sb-status"><span class="sb-dot" aria-hidden="true"></span>` +
+  `<span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span>`;
+
 function buildSubnav(groupId) {
   const group = $(groupId), spec = SUBNAV[groupId];
   if (!group || !spec || group.querySelector(":scope > .subnav")) return;
   const items = spec.filter(s => $(s.pane));
   if (items.length < 2) return;
+  const name = LAUNCH[groupId]?.title || "";
+  const head = HUB[groupId] || { title: name, lead: "" };
 
+  // The entry page: a banner, then one large card per part.
+  const hub = document.createElement("div");
+  hub.className = "hub";
+  hub.innerHTML =
+    `<div class="hub-hero">` +
+      `<img class="hub-hero-art" src="${HUB_ART}banner.svg" alt="" decoding="async">` +
+      `<div class="hub-hero-text">` +
+        `<nav class="hub-crumb" aria-label="مسیر"><button type="button" class="hub-up">تحلیل‌ها</button>` +
+        `<span aria-hidden="true">›</span><b>${esc(name)}</b></nav>` +
+        `<h2>${esc(head.title)}</h2>` +
+        (head.lead ? `<p>${esc(head.lead)}</p>` : "") +
+        `<div class="hub-chips" data-hub-chips></div>` +
+      `</div></div>` +
+    `<div class="hub-grid">` + items.map((s, i) =>
+      `<button type="button" class="hub-card fr-unknown" data-key="${esc(s.key)}" ` +
+      `data-pane="${esc(s.pane)}" aria-controls="${esc(s.pane)}">` +
+        `<span class="hc-art" aria-hidden="true"><img src="${HUB_ART}${esc(s.art)}.svg" alt="" decoding="async">` +
+        `<span class="hc-num">${i + 1}</span></span>` +
+        `<span class="hc-body"><span class="hc-title">${esc(s.title)}</span>` +
+        `<span class="hc-desc">${esc(s.desc || "")}</span>` +
+        `<span class="hc-fig"><strong data-fig="${esc(s.key)}">…</strong><span data-unit="${esc(s.key)}"></span></span>` +
+        `<span class="hc-foot">${STATUS_MARKUP}<span class="hc-go">ورود</span></span></span>` +
+        `<span class="sb-new">تازه</span></button>`).join("") +
+    `</div>`;
+
+  // Over an open part: the way back, and where this is.
+  const band = document.createElement("div");
+  band.className = "hub-band";
+  band.innerHTML =
+    `<img class="hub-band-art" src="${HUB_ART}band.svg" alt="" decoding="async">` +
+    `<button type="button" class="hub-back">همه‌ی بخش‌ها</button>` +
+    `<nav class="hub-crumb" aria-label="مسیر"><button type="button" class="hub-up">تحلیل‌ها</button>` +
+    `<span aria-hidden="true">›</span><button type="button" class="hub-home">${esc(name)}</button>` +
+    `<span aria-hidden="true">›</span><b data-crumb-pane></b></nav>`;
+
+  // ...and the parts as a row of buttons, each with its picture.
   const nav = document.createElement("div");
   nav.className = "subnav";
   nav.setAttribute("role", "tablist");
-  nav.setAttribute("aria-label", "بخش‌های " + (LAUNCH[groupId]?.title || ""));
+  nav.setAttribute("aria-label", "بخش‌های " + name);
   nav.dataset.group = groupId;
   nav.innerHTML = items.map(s =>
     `<button type="button" role="tab" class="sub-btn fr-unknown" id="sub-${esc(s.key)}" ` +
     `data-key="${esc(s.key)}" data-pane="${esc(s.pane)}" aria-controls="${esc(s.pane)}" aria-selected="false">` +
-    `<span class="sb-icon" aria-hidden="true">${launchIcon(s.icon)}</span>` +
-    `<span class="sb-text"><span class="sb-title">${esc(s.title)}</span>` +
-    `<span class="sb-status"><span class="sb-dot" aria-hidden="true"></span>` +
-    `<span class="sb-state">در حال بررسی…</span><span class="sb-detail"></span></span></span>` +
+    `<span class="sb-thumb" aria-hidden="true"><img src="${HUB_ART}${esc(s.art)}.svg" alt="" decoding="async"></span>` +
+    `<span class="sb-text"><span class="sb-title">${esc(s.title)}</span>${STATUS_MARKUP}</span>` +
     `<span class="sb-new">تازه</span></button>`).join("");
-  group.querySelector(":scope > summary").after(nav);
+  group.querySelector(":scope > summary").after(hub, band, nav);
+  group.classList.add("has-hub");
 
   items.forEach(s => {
     const card = $(s.pane);
@@ -6958,6 +7034,15 @@ function buildSubnav(groupId) {
     card.setAttribute("aria-labelledby", `sub-${s.key}`);
   });
 
+  hub.addEventListener("click", (ev) => {
+    if (ev.target.closest(".hub-up")) { leavePage(); return; }
+    const card = ev.target.closest(".hub-card");
+    if (card) selectPane(groupId, card.dataset.key, { user: true });
+  });
+  band.addEventListener("click", (ev) => {
+    if (ev.target.closest(".hub-up")) leavePage();
+    else if (ev.target.closest(".hub-back, .hub-home")) showView(groupId, "hub", { scroll: true });
+  });
   nav.addEventListener("click", (ev) => {
     const btn = ev.target.closest(".sub-btn");
     if (!btn) return;
@@ -6984,11 +7069,19 @@ function buildSubnav(groupId) {
     if (last && items.some(s => s.key === last)) first = last;
   } catch (e) { /* private mode */ }
   selectPane(groupId, first);
+  // A page left open is found as it was left: on a part, or on its cards.
+  let view = "hub";
+  try {
+    if (group.open && localStorage.getItem(`sirat-view-${groupId}`) === "pane") view = "pane";
+  } catch (e) { /* private mode */ }
+  showView(groupId, view);
 
   group.addEventListener("toggle", () => {
     if (group.open) { loadFreshness(); startFreshness(); }
   });
   placeSubnav();
+  syncLauncher();
+  renderHubChips();
   if (group.open) { loadFreshness(); startFreshness(); }
 }
 
@@ -7000,12 +7093,92 @@ function paneSpec(key) {
   return null;
 }
 
-function selectPane(groupId, key, { user = false } = {}) {
-  const nav = $(groupId)?.querySelector(":scope > .subnav");
+// The page's two views: its cards ("hub") or one part ("pane").
+function showView(groupId, view, { scroll = false } = {}) {
+  const group = $(groupId);
+  if (!group?.classList.contains("has-hub")) return;
+  const hub = view === "hub";
+  group.classList.toggle("view-hub", hub);
+  group.classList.toggle("view-pane", !hub);
+  try { localStorage.setItem(`sirat-view-${groupId}`, hub ? "hub" : "pane"); } catch (e) { /* private mode */ }
+  if (freshness) renderFreshness();
+  if (scroll) bringToTop(group);
+}
+
+// Where the sticky tab bar ends (placeSubnav keeps it in --subnav-top).
+function underTabs() {
+  return parseFloat(getComputedStyle(document.documentElement)
+    .getPropertyValue("--subnav-top")) || 72;
+}
+
+// Put a node's top just under the sticky tab bar.
+function bringToTop(node, { instant = false } = {}) {
+  if (!node) return;
+  requestAnimationFrame(() => {
+    const y = window.scrollY + node.getBoundingClientRect().top - underTabs();
+    const still = instant || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, y), behavior: still ? "auto" : "smooth" });
+  });
+}
+
+// A page left open is what the analysis tab opens on: brought up under the
+// tab bar on arrival, and held there while the status cards above it fill
+// in (they grow and shrink for some 15 s after a load) -- until the reader
+// scrolls, types or clicks, or 20 s pass.
+let settleQuit = null;
+function settlePage() {
+  const panel = document.querySelector('.tab-panel[data-tab="analysis"]');
+  if (!panel?.classList.contains("is-active")) return;
+  const page = panel.querySelector(":scope > details.evidence-group.has-hub[open]");
+  if (!page) return;
+  settleQuit?.abort();
+  const quit = settleQuit = new AbortController();
+  ["wheel", "touchmove", "keydown", "mousedown"].forEach(type =>
+    window.addEventListener(type, () => quit.abort(), { passive: true, signal: quit.signal }));
+  bringToTop(page);
+  const started = Date.now();
+  const hold = setInterval(() => {
+    if (quit.signal.aborted || Date.now() - started > 20000 || !page.open
+        || !panel.classList.contains("is-active")) {
+      clearInterval(hold);
+      quit.abort();
+      return;
+    }
+    // Not while a smooth scroll is still on its way (the first 900 ms).
+    if (Date.now() - started > 900
+        && Math.abs(page.getBoundingClientRect().top - underTabs()) > 30) {
+      bringToTop(page, { instant: true });
+    }
+  }, 400);
+}
+
+// The tile of a sectioned fold opens it as a page, on its cards.
+function openPage(group) {
+  group.open = true;
+  showView(group.id, "hub");
+  syncLauncher();
+  bringToTop(group);
+}
+
+// Back to the tiles from a page.
+function leavePage() {
+  const panel = document.querySelector('.tab-panel[data-tab="analysis"]');
+  const open = panel?.querySelector(":scope > details.evidence-group.has-hub[open]");
+  if (!open) return false;
+  open.open = false;
+  syncLauncher();
+  bringToTop(panel.querySelector(":scope > .section-title") || panel);
+  return true;
+}
+
+function selectPane(groupId, key, { user = false, show = false } = {}) {
+  const group = $(groupId);
+  const nav = group?.querySelector(":scope > .subnav");
   if (!nav) return;
   const btn = nav.querySelector(`.sub-btn[data-key="${key}"]`);
   if (!btn) return;
   const already = btn.getAttribute("aria-selected") === "true";
+  const fromHub = group.classList.contains("view-hub");
   nav.querySelectorAll(".sub-btn").forEach(b => {
     const on = b === btn;
     b.setAttribute("aria-selected", on ? "true" : "false");
@@ -7013,7 +7186,10 @@ function selectPane(groupId, key, { user = false } = {}) {
     b.classList.toggle("is-on", on);
     $(b.dataset.pane)?.classList.toggle("pane-hidden", !on);
   });
+  const crumb = group.querySelector("[data-crumb-pane]");
+  if (crumb) crumb.textContent = paneSpec(key)?.title || "";
   try { localStorage.setItem(`sirat-pane-${groupId}`, key); } catch (e) { /* private mode */ }
+  if (user || show) showView(groupId, "pane");
 
   // New data waiting behind this button. Content older than it is loaded
   // again (and seen once it lands); content already current is seen now.
@@ -7024,14 +7200,12 @@ function selectPane(groupId, key, { user = false } = {}) {
     else if (version) markSeen(key, version);
   }
   if (freshness) renderFreshness();
-  // A pane opened low on the page: bring its top up under the buttons.
+  // From the cards, or with the band scrolled away or far down: bring the
+  // band, the buttons and the part's top up under the tab bar.
   if (user) {
-    requestAnimationFrame(() => {
-      const top = nav.getBoundingClientRect().top;
-      if (top < 0 || top > window.innerHeight * 0.6) {
-        nav.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    });
+    const band = group.querySelector(":scope > .hub-band");
+    const top = band ? band.getBoundingClientRect().top : 0;
+    if (fromHub || top < underTabs() - 2 || top > window.innerHeight * 0.4) bringToTop(group);
   }
 }
 
@@ -7039,9 +7213,33 @@ function selectPane(groupId, key, { user = false } = {}) {
 function revealPane(node) {
   const pane = node?.closest?.(".subpane");
   const group = pane?.closest("details.evidence-group");
-  if (pane && group && pane.classList.contains("pane-hidden")) {
-    selectPane(group.id, pane.dataset.paneKey);
+  if (pane && group && (pane.classList.contains("pane-hidden") || group.classList.contains("view-hub"))) {
+    selectPane(group.id, pane.dataset.paneKey, { show: true });
   }
+}
+
+// A card's large figure and its words, as the part's loader found them.
+function hubFigure(key, big, unit) {
+  hubFigs[key] = { big, unit };
+  document.querySelectorAll(`[data-fig="${key}"]`).forEach(n => { n.textContent = big; });
+  document.querySelectorAll(`[data-unit="${key}"]`).forEach(n => { n.textContent = unit; });
+  renderHubChips();
+}
+
+// The banner's chips: what there is, and how far Codal has been read.
+function renderHubChips() {
+  const chips = [];
+  if (hubFigs.statements) chips.push(`<b>${esc(hubFigs.statements.big)}</b> شرکت امتیازدار`);
+  const st = freshness?.parts?.statements, today = freshness?.today_jalali || "";
+  if (st?.through) {
+    const t = st.through;
+    chips.push(`کدال تا <b>${esc(t.slice(0, 10) === today ? "ساعت " + t.slice(11, 16) : t.slice(0, 10))}</b>`);
+  }
+  if (hubFigs.ranking) chips.push(`<b>${esc(hubFigs.ranking.big)}</b> شرکت در رتبه‌بندی`);
+  if (hubFigs.funds) chips.push(`<b>${esc(hubFigs.funds.big)}</b> صندوق`);
+  document.querySelectorAll("[data-hub-chips]").forEach(n => {
+    n.innerHTML = chips.map(c => `<span>${c}</span>`).join("");
+  });
 }
 
 // The row sits under the sticky tab bar while its section scrolls.
@@ -7114,24 +7312,24 @@ function renderFreshness() {
   const today = freshness?.today_jalali || "";
   const seen = seenVersions();
   let seenChanged = false;
-  document.querySelectorAll(".subnav .sub-btn").forEach(btn => {
-    const key = btn.dataset.key, spec = paneSpec(key);
-    if (!spec) return;
+  // One answer per part, worn alike by its button and by its card.
+  Object.values(SUBNAV).flat().forEach(spec => {
+    const key = spec.key;
+    const nodes = [...document.querySelectorAll(
+      `.subnav .sub-btn[data-key="${key}"], .hub .hub-card[data-key="${key}"]`)];
+    const btn = nodes.find(n => n.classList.contains("sub-btn"));
+    if (!btn) return;
     const part = freshness?.parts?.[spec.part];
     const w = freshnessWords(spec, part, today);
     let state = w.state, word = w.word, detail = w.detail;
     if (paneBusy[key]) { state = "busy"; word = "در حال به‌روزرسانی…"; detail = ""; }
     else if (paneFailed[key]) { state = "failed"; word = "خطا"; detail = paneFailed[key]; }
 
-    ["fr-fresh", "fr-behind", "fr-unknown", "fr-busy", "fr-failed"].forEach(c => btn.classList.remove(c));
-    btn.classList.add(`fr-${state}`);
-    btn.querySelector(".sb-state").textContent = word;
-    btn.querySelector(".sb-detail").textContent = detail ? ` · ${detail}` : "";
-
     // «تازه»: the part moved since this pane was last looked at. A first
     // visit has seen nothing, so it starts from what is there now; a pane
     // in view whose content is current is being looked at.
     const version = part?.version;
+    let isNew = false;
     if (version) {
       if (paneLoadedAt[key] === PENDING) paneLoadedAt[key] = version;
       // An empty lookup shows nothing that could be out of date.
@@ -7141,29 +7339,50 @@ function renderFreshness() {
         seen[key] = version;
         seenChanged = true;
       }
-      const isNew = seen[key] !== version;
-      if (isNew && !btn.classList.contains("is-new")) {
-        btn.classList.add("is-new");
-        btn.classList.remove("just-new");
-        void btn.offsetWidth;
-        btn.classList.add("just-new");
-      } else if (!isNew) {
-        btn.classList.remove("is-new", "just-new");
-      }
+      isNew = seen[key] !== version;
     }
     const label = `${spec.title}: ${word}${detail ? "، " + detail : ""}` +
-      (btn.classList.contains("is-new") ? " — داده‌ی تازه آمده؛ برای نمایش بزنید" : "");
-    btn.title = label;
-    btn.setAttribute("aria-label", label);
+      (isNew ? " — داده‌ی تازه آمده؛ برای نمایش بزنید" : "");
+
+    nodes.forEach(node => {
+      ["fr-fresh", "fr-behind", "fr-unknown", "fr-busy", "fr-failed"].forEach(c => node.classList.remove(c));
+      node.classList.add(`fr-${state}`);
+      node.querySelector(".sb-state").textContent = word;
+      node.querySelector(".sb-detail").textContent = detail ? ` · ${detail}` : "";
+      if (version) {
+        if (isNew && !node.classList.contains("is-new")) {
+          node.classList.add("is-new");
+          node.classList.remove("just-new");
+          void node.offsetWidth;
+          node.classList.add("just-new");
+        } else if (!isNew) {
+          node.classList.remove("is-new", "just-new");
+        }
+      }
+      node.title = label;
+      // The card's own text (title, what it holds, its figure) names it;
+      // the button is only a title, so it carries the whole sentence.
+      if (node === btn) node.setAttribute("aria-label", label);
+    });
   });
+  // The lookup's figure is the prices' stamp, which only freshness knows.
+  const snap = freshness?.parts?.outlook?.snapshot_at;
+  if (snap) {
+    const when = whenShort(snap, today);
+    hubFigure("lookup", when.replace(/^ساعت /, ""),
+      when.startsWith("ساعت") ? "ساعت آخرین قیمت‌ها" : "روز آخرین قیمت‌ها");
+  } else {
+    renderHubChips();
+  }
   if (seenChanged) {
     try { localStorage.setItem("sirat-seen", JSON.stringify(seen)); } catch (e) { /* private mode */ }
   }
 }
 
 function paneInView(btn) {
-  const group = btn.closest(".subnav")?.parentElement;
+  const group = btn.closest("details.evidence-group");
   return !!(group?.open && btn.classList.contains("is-on")
+    && (!group.classList.contains("has-hub") || group.classList.contains("view-pane"))
     && group.closest(".tab-panel")?.classList.contains("is-active")
     && document.visibilityState === "visible");
 }
@@ -7252,8 +7471,16 @@ if (new URLSearchParams(location.search).get("indices")) {
 }
 
 // Tabs: the hash (#stocks) or the last tab used, else the summary.
+// Pressing the tab one is already on, from inside a page, goes back to its
+// tiles -- the way back that is always in view.
+// Coming to it from another tab, an open page is brought up.
 document.querySelectorAll(".tab").forEach(b =>
-  b.addEventListener("click", () => showTab(b.dataset.tab)));
+  b.addEventListener("click", () => {
+    const here = b.classList.contains("is-active");
+    if (b.dataset.tab === "analysis" && here) leavePage();
+    showTab(b.dataset.tab);
+    if (b.dataset.tab === "analysis" && !here) settlePage();
+  }));
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 
 on("todayProfile", "change", () => {
@@ -7302,9 +7529,12 @@ function gotoCard(target) {
   // And a card behind a section's buttons (SUBNAV) is shown.
   revealPane(node);
   const card = node.closest(".card") || node;
+  // A part of a page is reached with its band and buttons above it.
+  const scrollNode = card.classList.contains("subpane")
+    ? card.closest("details.evidence-group") || card : card;
   // After the tab is laid out, or the scroll lands on a hidden element.
   requestAnimationFrame(() => {
-    card.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollNode.scrollIntoView({ behavior: "smooth", block: "start" });
     card.classList.remove("guide-flash");
     void card.offsetWidth;
     card.classList.add("guide-flash");
@@ -7314,9 +7544,9 @@ function gotoCard(target) {
   // again while that happens -- only if it has drifted, so a reader who has
   // already scrolled on is not pulled back.
   const settle = () => {
-    const top = card.getBoundingClientRect().top;
+    const top = scrollNode.getBoundingClientRect().top;
     if (top > window.innerHeight * 0.5 || top < -40) {
-      card.scrollIntoView({ behavior: "auto", block: "start" });
+      scrollNode.scrollIntoView({ behavior: "auto", block: "start" });
     }
   };
   setTimeout(settle, 900);
@@ -7373,6 +7603,7 @@ document.addEventListener("click", ev => {
     first = stored || (guideSeen() ? "summary" : "guide");
   }
   showTab(first);
+  settlePage();
   if (first === "guide") markGuideSeen();
   // The guide fetches nothing; the data tabs still load behind it.
   prefetchTabs(TAB_LOADERS[first] && first !== "guide" ? first : "summary");

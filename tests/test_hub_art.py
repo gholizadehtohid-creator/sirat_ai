@@ -1,0 +1,67 @@
+"""The fundamental section's entry page (design «الف», 2026-12-06): its
+pictures are drawn by tools/hub_art.py, and the panel names each one it
+shows. A picture edited by hand, or one the code names but nobody drew,
+would show as a broken image on the owner's screen."""
+
+import os
+import re
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import hub_art  # noqa: E402
+
+
+def read(*parts):
+    with open(os.path.join(ROOT, *parts), encoding="utf-8") as fh:
+        return fh.read()
+
+
+class HubArtTests(unittest.TestCase):
+
+    def test_each_picture_on_disk_is_what_the_drawing_makes(self):
+        for name, draw in hub_art.PICTURES.items():
+            with self.subTest(name=name):
+                self.assertEqual(read("static", "img", "hub", name), draw(),
+                                 "run: python tools/hub_art.py")
+
+    def test_each_picture_is_well_formed_svg(self):
+        for name, draw in hub_art.PICTURES.items():
+            with self.subTest(name=name):
+                root = ET.fromstring(draw())
+                self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")
+
+    def test_the_drawing_does_not_change_between_runs(self):
+        self.assertEqual(hub_art.banner(True), hub_art.banner(True))
+        self.assertEqual(hub_art.lookup(), hub_art.lookup())
+
+    def test_the_banner_carries_labels_not_values(self):
+        # Words of the trade, never a number that could pass for the market's.
+        texts = re.findall(r"<text[^>]*>([^<]*)</text>", hub_art.banner(True))
+        self.assertEqual(sorted(texts), ["EPS", "NAV", "P/E"])
+
+    def test_every_picture_the_panel_names_exists(self):
+        js = read("static", "js", "panel.js")
+        names = set(re.findall(r'\bart: "(\w+)"', js))
+        self.assertEqual(names, {"statements", "lookup", "ranking", "funds"})
+        for name in names | {"banner", "band"}:
+            with self.subTest(name=name):
+                self.assertIn(f"{name}.svg", hub_art.PICTURES)
+                self.assertTrue(os.path.exists(
+                    os.path.join(ROOT, "static", "img", "hub", f"{name}.svg")))
+        self.assertIn('HUB_ART}banner.svg', js)
+        self.assertIn('HUB_ART}band.svg', js)
+
+    def test_every_part_of_the_page_is_a_card_of_the_template(self):
+        js = read("static", "js", "panel.js")
+        html = read("templates", "dashboard.html")
+        for pane in re.findall(r'pane: "(\w+)", art:', js):
+            with self.subTest(pane=pane):
+                self.assertIn(f'id="{pane}"', html)
+
+
+if __name__ == "__main__":
+    unittest.main()
