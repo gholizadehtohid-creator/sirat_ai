@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-PAGES = ("dashboard.html", "welcome.html", "bot_admin.html")
+PAGES = ("dashboard.html", "welcome.html", "bot_admin.html", "report.html")
 
 
 def read(*parts):
@@ -84,6 +84,18 @@ class PagesTests(unittest.TestCase):
                 self.assertNotRegex(text, r"\bSIRAT\b")
                 self.assertNotIn("صراط", text)
                 self.assertIn("فرابین", text)
+
+    def test_the_bot_says_the_new_name(self):
+        import bot_content
+        self.assertIn("ربات فرابین", bot_content.welcome_pending())
+        self.assertIn("ربات فرابین", bot_content.help_text())
+        self.assertNotIn("صراط", read("bot_content.py"))
+
+    def test_the_report_carries_the_logo_inside_it(self):
+        # The PDF page may load images only as data: (its own CSP).
+        import stock_report
+        self.assertTrue(stock_report.logo_uri().startswith("data:image/svg+xml;base64,"))
+        self.assertIn('src="{{ logo_uri }}"', read("templates", "report.html"))
 
     def test_the_pages_render(self):
         import app

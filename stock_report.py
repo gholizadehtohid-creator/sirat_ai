@@ -55,6 +55,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 REPORTS_DIR = os.path.join(ROOT, "reports")
 TEMPLATES = os.path.join(ROOT, "templates")
 FONT_PATH = os.path.join(ROOT, "static", "fonts", "VazirmatnFD-wght.woff")
+LOGO_PATH = os.path.join(ROOT, "static", "img", "sirat-logo.svg")
 EDGE_CANDIDATES = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -617,6 +618,13 @@ def charts(ctx):
     return out
 
 
+def logo_uri():
+    """The sunrise medallion as a data: URI, for the report's header."""
+    import base64
+    with open(LOGO_PATH, "rb") as handle:
+        return "data:image/svg+xml;base64," + base64.b64encode(handle.read()).decode("ascii")
+
+
 def render_html(ctx):
     from jinja2 import Environment, FileSystemLoader, select_autoescape
     from markupsafe import Markup
@@ -635,6 +643,9 @@ def render_html(ctx):
     env.filters.update(num=num, pct=pct, signed=signed, bn=bn, money=money,
                        amt=amt)
     env.globals["font_url"] = "file:///" + FONT_PATH.replace("\\", "/")
+    # The page may load images only as data: (its CSP), so the logo travels
+    # inside it.
+    env.globals["logo_uri"] = logo_uri()
     svg = {k: Markup(v) for k, v in charts(ctx).items() if v}
     return env.get_template("report.html").render(svg=svg, **ctx)
 

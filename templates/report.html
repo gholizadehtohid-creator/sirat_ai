@@ -1,3 +1,4 @@
+{% from "_wordmark.html" import wordmark -%}
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -35,8 +36,18 @@ h2, h3 { break-after: avoid; }
 .top { display: flex; align-items: center; justify-content: space-between;
        border-bottom: 2px solid var(--accent); padding-bottom: 6px; margin-bottom: 10px; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink-2); font-size: 9pt; }
-.mark { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, #2563d6, #1d52b8);
-        color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12pt; }
+/* The name, فرابین (2026-12-06): the sunrise medallion and the drawn word
+   (templates/_wordmark.html), in the panel's light-theme colours; no glow
+   round the suns on paper. */
+.mark { width: 30px; height: 30px; }
+.wordmark { display: block; width: auto; overflow: visible; }
+.pdf-word { height: 24px; }
+.wordmark .wm-ink-a { stop-color: #2453b8; }
+.wordmark .wm-ink-b { stop-color: #0b1a44; }
+.wordmark .wm-sun-a { stop-color: #ffd970; }
+.wordmark .wm-sun-b { stop-color: #d48a0e; }
+.wordmark .wm-halo { display: none; }
+.brand-line { padding-inline-start: 9px; border-inline-start: 1px solid var(--line); }
 .top .when { color: var(--ink-3); font-size: 8.5pt; }
 h1 { font-size: 22pt; font-weight: 800; margin: 0; line-height: 1.3; }
 h1 .name { font-size: 11pt; font-weight: 500; color: var(--ink-2); margin-inline-start: 8px; }
@@ -88,7 +99,7 @@ td.est { background: var(--accent-soft); font-weight: 700; }
 {# ============================== PAGE 1 ============================== #}
 <section class="page">
   <div class="top">
-    <div class="brand"><span class="mark">ص</span>SIRAT · گزارش تحلیل بنیادی آینده‌نگر</div>
+    <div class="brand"><img class="mark" src="{{ logo_uri }}" alt="">{{ wordmark("pdf", "pdf-word") }}<span class="brand-line">گزارش تحلیل بنیادی آینده‌نگر</span></div>
     <div class="when">{{ today }} · ساعت {{ built_at }}</div>
   </div>
   <h1>{{ r.symbol }}<span class="name">{{ r.name }}</span></h1>
@@ -410,13 +421,13 @@ td.est { background: var(--accent-soft); font-weight: 700; }
 
   <h3>روش و منابع</h3>
   <p class="note">
-    صورت‌های مالی و گزارش‌های ماهانه: کدال (ذخیره‌ی SIRAT). قیمت، تعداد سهم و P/E اعلامی: TSETMC.
+    صورت‌های مالی و گزارش‌های ماهانه: کدال (ذخیره‌ی فرابین). قیمت، تعداد سهم و P/E اعلامی: TSETMC.
     بازده اخزا: میانه‌ی اوراق خزانه با بیش از ۹۰ روز تا سررسید ({{ h.source or "" }}، {{ h.as_of or "" }}).
     دلار: tgju.org (بازار آزاد و مرکز مبادله).
     سود سهم صاحبان شرکت در هر سهم با تعداد سهم امروز بورس حساب شده است. «برآورد» یعنی برآورد همین سامانه از صورت‌ها و گزارش‌های منتشرشده، نه پیش‌بینی خود شرکت.
     بازه‌ی خطا از اجرای همین روش روی سال‌های گذشته است (outlook_calibration){% if rg and rg.source == "pit" %}، «نقطه‌در‌زمان»: هر برآورد فقط با نسخه‌هایی از صورت‌ها که در روز آن برآورد منتشر شده بود (pit_fundamentals){% endif %}.
   </p>
-  <div class="footer">SIRAT · {{ r.symbol }} · ساخته‌شده {{ today }} ساعت {{ built_at }} · این سند توصیه‌ی سرمایه‌گذاری نیست.</div>
+  <div class="footer">فرابین · {{ r.symbol }} · ساخته‌شده {{ today }} ساعت {{ built_at }} · این سند توصیه‌ی سرمایه‌گذاری نیست.</div>
 </section>
 </body>
 </html>
